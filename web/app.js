@@ -16,6 +16,7 @@ async function desktopReady(){
 window.addEventListener('pywebviewready',desktopReady);
 if(window.pywebview?.api)desktopReady();
 function render(){
+ state.logoBackdrops=$('logo-backdrops').checked;
  for(const f of fields)state[f]=$(f).value;
  for(const side of ['away','home']){const select=$(side+'School');if(select){const school=(window.SCHOOL_CATALOG||[]).find(s=>s.name.toLowerCase()===state[side+'Name'].toLowerCase());select.value=school?school.id:'';}}
  current=T.scene(state,activeTemplate);
@@ -31,7 +32,7 @@ for(const side of ['away','home']){
  $(side+'Name').parentElement.before(label);
  select.onchange=async()=>{const school=(window.SCHOOL_CATALOG||[]).find(s=>s.id===select.value);if(!school)return;try{const logo=school.logo?await loadImage(school.logo):null;state[side+'Logo']=logo;$(side+'Name').value=school.name;$(side+'Color').value=school.primary_color;render();$('status').textContent=school.logo?'School loaded. Edit the game details before exporting.':school.name+' has no saved logo. Upload one or use the initials preview.';}catch(e){$('status').textContent='Logo could not be loaded: '+e.message;}};
 }
-for(const f of fields)$(f).addEventListener('input',render);for(const f of ['guides','backplate'])$(f).addEventListener('change',render);
+for(const f of fields)$(f).addEventListener('input',render);for(const f of ['guides','backplate','logo-backdrops'])$(f).addEventListener('change',render);
 for(const side of ['away','home'])$(side+'Logo').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);try{state[side+'Logo']=await loadImage(url);render();}catch{$('status').textContent='That image could not be read. Use PNG, JPG, or WebP.';}finally{URL.revokeObjectURL(url);}});
 $('swap').onclick=()=>{[state.awayLogo,state.homeLogo]=[state.homeLogo,state.awayLogo];for(const suffix of ['Name','Color'])[$('away'+suffix).value,$('home'+suffix).value]=[$('home'+suffix).value,$('away'+suffix).value];render();};
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'game';

@@ -19,7 +19,8 @@ window.MatchupTemplate = (() => {
     g=c.createLinearGradient(0,800,0,1080);g.addColorStop(0,'#080f18');g.addColorStop(.36,'#080f1880');g.addColorStop(1,'#080f1840');c.fillStyle=g;c.fillRect(0,800,W,280);
     line(c,64,1024,1856,1024,'#d2b18132');
   }
-  function logoBackground(img){
+  function logoBackground(img,enabled){
+    if(!enabled)return 'transparent';
     if(!img)return '#f4f5f3';
     const sample=document.createElement('canvas');sample.width=sample.height=48;
     const ctx=sample.getContext('2d');ctx.drawImage(img,0,0,48,48);
@@ -27,7 +28,7 @@ window.MatchupTemplate = (() => {
     for(let i=0;i<p.length;i+=4){let a=p[i+3]/255;light+=(p[i]*.2126+p[i+1]*.7152+p[i+2]*.0722)*a;alpha+=a;}
     return alpha&&light/alpha>190?'#162a40':'#f4f5f3';
   }
-  function panels(c,away,home,awayLogo,homeLogo){
+  function panels(c,away,home,awayLogo,homeLogo,logoBackdrops){
     for(const [right,color] of [[false,away],[true,home]]){
       c.save();if(right){c.translate(W,0);c.scale(-1,1);}
       poly(c,[[64,236],[832,236],[912,800],[64,800]],'#111d2b');
@@ -37,8 +38,8 @@ window.MatchupTemplate = (() => {
       for(let y=280;y<780;y+=28)line(c,73,y,94,y,'#f0f5ff19');
       c.restore();
     }
-    // Choose a contrasting disc without changing any original logo pixels.
-    for(const [x,img] of [[480,awayLogo],[1440,homeLogo]]){c.fillStyle=logoBackground(img);c.beginPath();c.arc(x,454,174,0,Math.PI*2);c.fill();c.strokeStyle='#ffffff24';c.lineWidth=12;c.stroke();}
+    // Optional contrast backdrops never alter original logo pixels.
+    for(const [x,img] of [[480,awayLogo],[1440,homeLogo]]){c.fillStyle=logoBackground(img,logoBackdrops);c.beginPath();c.arc(x,454,174,0,Math.PI*2);c.fill();c.strokeStyle='#ffffff24';c.lineWidth=12;c.stroke();}
     c.fillStyle='#101a26';c.beginPath();c.arc(960,469,65,0,Math.PI*2);c.fill();c.strokeStyle='#d6ab6a';c.lineWidth=2;c.stroke();
   }
   function logoLayer(img,x){let a=canvas(),c=a.getContext('2d');if(img){const scale=Math.min(276/img.width,276/img.height);c.drawImage(img,x-img.width*scale/2,454-img.height*scale/2,img.width*scale,img.height*scale);}return a;}
@@ -49,7 +50,7 @@ window.MatchupTemplate = (() => {
     while(probe.measureText(value).width>w-12&&size>18){size-=1;probe.font=`${weight} ${size}px Arial`;}
     return {type:'text',name,value,x,y,w,h:Math.ceil(size*1.3),size,color,align,weight,font:'Arial'};
   }
-  function classicScene(s){let bg=canvas();backplate(bg.getContext('2d'));let p=canvas();panels(p.getContext('2d'),s.awayColor,s.homeColor,s.awayLogo,s.homeLogo);
+  function classicScene(s){let bg=canvas();backplate(bg.getContext('2d'));let p=canvas();panels(p.getContext('2d'),s.awayColor,s.homeColor,s.awayLogo,s.homeLogo,s.logoBackdrops);
     const layers=[{type:'image',name:'backplate',canvas:bg},{type:'image',name:'team_panels',canvas:p},{type:'image',name:'brand_logo',canvas:brandLayer(s.brand)},
       {type:'image',name:'visitor_logo',canvas:logoLayer(s.awayLogo,480),box:[342,316,618,592]},{type:'image',name:'home_logo',canvas:logoLayer(s.homeLogo,1440),box:[1302,316,1578,592]},
       text('sport_heading','BASKETBALL',300,67,800,70,'#f6f7f4','left',900),text('brand_caption',s.brand?'TOTAL MEDIA SPORTS':'MATCHUP MAKER',304,146,750,22,'#b3c4d4','left'),
@@ -91,7 +92,7 @@ window.MatchupTemplate = (() => {
       for(const [y,color,img] of [[264,s.awayColor,s.awayLogo],[594,s.homeColor,s.homeLogo]]){
         c.fillStyle='#ffffff';c.fillRect(64,y,1792,282);c.fillStyle=color;c.fillRect(64,y,12,282);
         c.fillStyle=color+'0c';c.fillRect(76,y,1350,282);
-        c.fillStyle=logoBackground(img);c.fillRect(1486,y+14,330,254);
+        c.fillStyle=logoBackground(img,s.logoBackdrops);c.fillRect(1486,y+14,330,254);
         line(c,1424,y+40,1424,y+242,'#14253318');
       }
     });
@@ -119,7 +120,7 @@ window.MatchupTemplate = (() => {
       }
       poly(c,[[1080,254],[1100,254],[864,880],[844,880]],'#f1f2eb');
       for(const [x,img] of [[446,s.awayLogo],[1474,s.homeLogo]]){
-        poly(c,[[x-202,311],[x+214,311],[x+181,666],[x-235,666]],logoBackground(img));
+        poly(c,[[x-202,311],[x+214,311],[x+181,666],[x-235,666]],logoBackground(img,s.logoBackdrops));
       }
       poly(c,[[891,441],[1065,441],[1022,558],[848,558]],'#0c1522');
       line(c,64,980,1856,980,'#12233228');
@@ -184,7 +185,7 @@ window.MatchupTemplate = (() => {
       line(c,960,916,960,962,'#fff5db40');
       for(const [x,color,img] of [[480,s.awayColor,s.awayLogo],[1440,s.homeColor,s.homeLogo]]){
         c.save();c.shadowColor='#4d301b50';c.shadowBlur=28;c.shadowOffsetY=12;
-        circle(c,x,510,190,'#12212f');c.restore();circle(c,x,510,180,logoBackground(img));
+        if(s.logoBackdrops)circle(c,x,510,190,'#12212f');c.restore();circle(c,x,510,180,logoBackground(img,s.logoBackdrops));
         c.strokeStyle=color;c.lineWidth=7;c.beginPath();c.arc(x,510,187,0,Math.PI*2);c.stroke();
         c.fillStyle='#12212ff5';c.fillRect(x-400,740,800,108);c.fillStyle=color;c.fillRect(x-400,740,800,6);
       }
@@ -210,7 +211,7 @@ window.MatchupTemplate = (() => {
     const accents=imageLayer('team_panels',c=>{
       for(const [x,color,img] of [[64,s.awayColor,s.awayLogo],[1040,s.homeColor,s.homeLogo]]){
         c.fillStyle='#11151b';c.fillRect(x+10,272,816,564);
-        c.fillStyle=logoBackground(img);c.fillRect(x,262,816,562);
+        c.fillStyle=logoBackground(img,s.logoBackdrops);c.fillRect(x,262,816,562);
         c.fillStyle=color;c.fillRect(x,262,816,18);
         // Oversized graphic corner blocks echo a compact broadcast score panel.
         c.fillStyle=color;c.fillRect(x,280,78,78);c.fillRect(x+738,626,78,78);
@@ -246,7 +247,7 @@ window.MatchupTemplate = (() => {
         poly(c,[[88,280],[805,280],[900,682],[170,682]],metal);
         poly(c,[[104,292],[793,292],[882,670],[182,670]],'#0b1522');
         const wash=c.createLinearGradient(0,280,0,682);wash.addColorStop(0,color+'b0');wash.addColorStop(1,color+'18');poly(c,[[112,300],[787,300],[870,662],[188,662]],wash);
-        poly(c,[[215,314],[662,314],[736,648],[289,648]],logoBackground(img));
+        poly(c,[[215,314],[662,314],[736,648],[289,648]],logoBackground(img,s.logoBackdrops));
         poly(c,[[116,710],[870,710],[900,824],[146,824]],'#08111e');
         line(c,146,824,900,824,color,9);
         // Reflective bevel edges remain neutral; the inner rail uses team color.
@@ -283,7 +284,7 @@ window.MatchupTemplate = (() => {
     const accents=imageLayer('team_panels',c=>{
       for(const [x,color,img] of [[480,s.awayColor,s.awayLogo],[1440,s.homeColor,s.homeLogo]]){
         const glow=c.createRadialGradient(x,485,100,x,485,390);glow.addColorStop(0,color+'75');glow.addColorStop(.65,color+'28');glow.addColorStop(1,color+'00');c.fillStyle=glow;c.fillRect(x-400,85,800,800);
-        circle(c,x,482,186,logoBackground(img));
+        circle(c,x,482,186,logoBackground(img,s.logoBackdrops));
         c.save();c.shadowColor=color;c.shadowBlur=24;c.strokeStyle=color;c.lineWidth=7;c.beginPath();c.arc(x,482,202,0,Math.PI*2);c.stroke();c.restore();
         for(const start of [-1.3,.5,2.3]){c.beginPath();c.arc(x,482,224,start,start+1.25);c.strokeStyle='#c7f5ff';c.lineWidth=3;c.stroke();}
         for(let i=0;i<36;i++){const a=i*Math.PI/18;line(c,x+235*Math.cos(a),482+235*Math.sin(a),x+242*Math.cos(a),482+242*Math.sin(a),'#c7f5ff60',2);}
@@ -322,7 +323,7 @@ window.MatchupTemplate = (() => {
         c.save();c.beginPath();c.rect(64,300,770,445);c.clip();
         for(let x=-400;x<1000;x+=38)line(c,x,760,x+500,280,'#ffffff18',9);c.restore();
         poly(c,[[239,303],[737,337],[701,699],[208,665]],'#101718');
-        poly(c,[[251,291],[749,325],[713,687],[220,653]],logoBackground(img));
+        poly(c,[[251,291],[749,325],[713,687],[220,653]],logoBackground(img,s.logoBackdrops));
         // Paper tape, intentionally clear of the replaceable logo area.
         poly(c,[[225,295],[388,306],[383,333],[220,321]],'#e9e4d6b8');
         poly(c,[[587,656],[740,666],[735,693],[582,683]],'#e9e4d6b8');
@@ -360,7 +361,7 @@ window.MatchupTemplate = (() => {
         c.save();c.shadowColor='#27405b22';c.shadowBlur=22;c.shadowOffsetY=14;
         c.fillStyle='#ffffff';c.fillRect(x-350,285,700,552);c.restore();
         c.fillStyle=color;c.fillRect(x-350,285,700,9);
-        c.fillStyle=logoBackground(img);c.fillRect(x-180,328,360,340);
+        c.fillStyle=logoBackground(img,s.logoBackdrops);c.fillRect(x-180,328,360,340);
         // Open corner brackets suggest a measured architectural drawing.
         for(const [dx,dy,sx,sy] of [[-202,318,1,1],[202,318,-1,1],[-202,678,1,-1],[202,678,-1,-1]]){
           line(c,x+dx,dy,x+dx+sx*30,dy,blue,2);line(c,x+dx,dy,x+dx,dy+sy*30,blue,2);
@@ -399,8 +400,8 @@ window.MatchupTemplate = (() => {
         const glow=c.createRadialGradient(x,580,30,x,580,380);glow.addColorStop(0,color+'48');glow.addColorStop(1,color+'00');c.fillStyle=glow;c.fillRect(x-380,200,760,760);
         c.save();c.translate(x,685);c.scale(1,.21);circle(c,0,0,300,'#030507');c.strokeStyle='#a4b6c33f';c.lineWidth=4;c.beginPath();c.arc(0,0,300,0,Math.PI*2);c.stroke();c.restore();
         c.save();c.shadowColor='#00000080';c.shadowBlur=30;c.shadowOffsetY=18;
-        poly(c,[[x-213,315],[x+213,315],[x+213,640],[x,690],[x-213,640]],'#c4c6c3');c.restore();
-        poly(c,[[x-207,321],[x+207,321],[x+207,636],[x,683],[x-207,636]],logoBackground(img));
+        if(s.logoBackdrops)poly(c,[[x-213,315],[x+213,315],[x+213,640],[x,690],[x-213,640]],'#c4c6c3');c.restore();
+        poly(c,[[x-207,321],[x+207,321],[x+207,636],[x,683],[x-207,636]],logoBackground(img,s.logoBackdrops));
         line(c,x-207,321,x+207,321,color,7);
         c.fillStyle='#090d14d9';c.fillRect(x-395,757,790,109);
         line(c,x-140,864,x+140,864,color,4);

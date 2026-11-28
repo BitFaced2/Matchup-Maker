@@ -33,7 +33,7 @@ Choose a template from the dropdown in the left panel. A small preview underneat
 
 For the browser development preview, run `python -m pip install -r requirements.txt`, then `python launch.py`. Python 3.10 or newer is required only for development. `tools/create-shortcut.ps1` points the desktop shortcut to the installed app, or to the packaged build if the app is not installed.
 
-Select each school, change names/colors/logos/details, then export PNG, JPG, GTZIP, or PSD. Turn on **Backplate only** to export the neutral background. Safe-area guides and the preview border never appear in exports. Sample dates and times are placeholders, not verified fixtures.
+Select each school, change names/colors/logos/details, then export PNG, JPG, GTZIP, or PSD. Logo contrast backdrops are off by default so transparent school logos sit directly on the template. Turn on **Show logo backdrops** when extra contrast is needed; this never edits the source logo or removes white details inside it. An uploaded image with a baked-in background still needs a transparent source file. Turn on **Backplate only** to export the neutral background. Safe-area guides and the preview border never appear in exports. Sample dates and times are placeholders, not verified fixtures.
 
 ## Photoshop output
 
