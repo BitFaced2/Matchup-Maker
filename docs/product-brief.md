@@ -14,7 +14,7 @@ The product is designed for multiple sports. Basketball is the first template an
 
 ## Current proof
 
-The local preview offers Classic, Baseline, Fastbreak, Hardwood, Pulse, Alloy, and Orbit, demonstrating different backplates, data placement, colors, logos, and both output formats. Template switching preserves the current matchup. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
+The local preview offers Classic, Baseline, Fastbreak, Hardwood, Pulse, Alloy, Orbit, Rivalry, Courtline, and Spotlight, demonstrating different backplates, data placement, colors, logos, and both output formats. Template switching preserves the current matchup. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
 
 ## Design direction
 

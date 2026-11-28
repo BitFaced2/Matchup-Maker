@@ -305,6 +305,118 @@ window.MatchupTemplate = (() => {
       text('tipoff_time',s.time.toUpperCase(),1008,938,620,36),
       text('event_venue',s.venue.toUpperCase(),320,1000,1280,20,'#99c7dc')];
   }
+  function rivalryScene(s){
+    const bg=imageLayer('backplate',c=>{
+      c.fillStyle='#e9e4d6';c.fillRect(0,0,W,H);
+      // Deterministic paper fibers and print registration marks.
+      for(let i=0;i<1800;i++){const x=(i*1637)%W,y=(i*727)%H;line(c,x,y,x+3+i%8,y,'#2927190b');}
+      c.fillStyle='#151717';c.fillRect(0,0,W,230);c.fillRect(0,923,W,157);
+      for(const x of [64,1856]){line(c,x-14,250,x+14,250,'#1f2424',2);line(c,x,236,x,264,'#1f2424',2);}
+    });
+    const accents=imageLayer('team_panels',c=>{
+      for(const [right,color,img] of [[false,s.awayColor,s.awayLogo],[true,s.homeColor,s.homeLogo]]){
+        c.save();if(right){c.translate(W,0);c.scale(-1,1);}
+        poly(c,[[0,290],[923,247],[890,320],[927,367],[889,428],[920,494],[883,554],[921,620],[886,682],[909,750],[0,790]],color);
+        // A dark printed layer keeps pale school colors usable.
+        poly(c,[[0,290],[923,247],[890,320],[927,367],[889,428],[920,494],[883,554],[921,620],[886,682],[909,750],[0,790]],'#0b11142b');
+        c.save();c.beginPath();c.rect(64,300,770,445);c.clip();
+        for(let x=-400;x<1000;x+=38)line(c,x,760,x+500,280,'#ffffff18',9);c.restore();
+        poly(c,[[239,303],[737,337],[701,699],[208,665]],'#101718');
+        poly(c,[[251,291],[749,325],[713,687],[220,653]],logoBackground(img));
+        // Paper tape, intentionally clear of the replaceable logo area.
+        poly(c,[[225,295],[388,306],[383,333],[220,321]],'#e9e4d6b8');
+        poly(c,[[587,656],[740,666],[735,693],[582,683]],'#e9e4d6b8');
+        poly(c,[[64,781],[854,751],[864,874],[74,904]],'#141919');
+        line(c,82,890,854,861,color,6);
+        c.restore();
+      }
+      poly(c,[[918,421],[1006,442],[992,494],[1029,513],[1006,585],[908,554],[929,505],[895,484]],'#e9e4d6');
+    });
+    return [bg,accents,brand(s,[1660,67,1840,195]),...teams(s,[[324,337,624,637],[1296,337,1596,637]]),
+      text('sport_heading','BASKETBALL',64,54,1490,132,'#f0eddf','left',900),
+      text('competition',s.category,76,193,1440,23,'#c8c8ba','left'),
+      text('visitor_name',s.awayName.toUpperCase(),104,799,716,67),
+      text('home_name',s.homeName.toUpperCase(),1100,799,716,67),
+      text('versus','VS',902,477,116,48,'#151919'),
+      text('game_date',s.date.toUpperCase(),80,943,830,39,'#f0eddf','left'),
+      text('tipoff_time',s.time.toUpperCase(),1010,943,830,39,'#f0eddf','right'),
+      text('event_venue',s.venue.toUpperCase(),80,1000,1760,20,'#bec6bf','left')];
+  }
+  function courtlineScene(s){
+    const ink='#132e45',blue='#577a93';
+    const bg=imageLayer('backplate',c=>{
+      c.fillStyle='#e8f0f3';c.fillRect(0,0,W,H);
+      for(let x=0;x<W;x+=40)line(c,x,0,x,H,'#294e6c0c');
+      for(let y=0;y<H;y+=40)line(c,0,y,W,y,'#294e6c0c');
+      c.save();c.translate(960,570);c.rotate(-.18);c.strokeStyle='#294e6c24';c.lineWidth=3;c.strokeRect(-1080,-420,2160,840);c.strokeRect(-1080,-150,380,300);c.strokeRect(700,-150,380,300);
+      line(c,0,-420,0,420,'#294e6c24',3);c.beginPath();c.arc(0,0,150,0,Math.PI*2);c.stroke();
+      for(const x of [-915,915]){c.beginPath();c.arc(x,0,460,0,Math.PI*2);c.stroke();}c.restore();
+      line(c,64,228,1856,228,ink,2);line(c,64,910,1856,910,ink,2);
+      for(let x=64;x<=1856;x+=32){line(c,x,218,x,228,blue);line(c,x,910,x,920,blue);}
+    });
+    const accents=imageLayer('team_panels',c=>{
+      c.fillStyle=ink;c.fillRect(64,54,186,128);
+      for(const [x,color,img] of [[480,s.awayColor,s.awayLogo],[1440,s.homeColor,s.homeLogo]]){
+        c.save();c.shadowColor='#27405b22';c.shadowBlur=22;c.shadowOffsetY=14;
+        c.fillStyle='#ffffff';c.fillRect(x-350,285,700,552);c.restore();
+        c.fillStyle=color;c.fillRect(x-350,285,700,9);
+        c.fillStyle=logoBackground(img);c.fillRect(x-180,328,360,340);
+        // Open corner brackets suggest a measured architectural drawing.
+        for(const [dx,dy,sx,sy] of [[-202,318,1,1],[202,318,-1,1],[-202,678,1,-1],[202,678,-1,-1]]){
+          line(c,x+dx,dy,x+dx+sx*30,dy,blue,2);line(c,x+dx,dy,x+dx,dy+sy*30,blue,2);
+        }
+        line(c,x-312,714,x+312,714,'#132e4530');
+        c.fillStyle=color;c.fillRect(x-28,819,56,4);
+      }
+      c.fillStyle=ink;c.fillRect(912,472,96,72);
+      line(c,960,938,960,980,'#132e4530',2);
+    });
+    return [bg,accents,brand(s,[82,69,232,171]),...teams(s,[[330,348,630,648],[1290,348,1590,648]]),
+      text('sport_heading','BASKETBALL',298,59,1220,102,ink,'left'),
+      text('competition',s.category,304,178,1450,25,blue,'left'),
+      text('visitor_name',s.awayName.toUpperCase(),160,745,640,63,ink),
+      text('home_name',s.homeName.toUpperCase(),1120,745,640,63,ink),
+      text('versus','VS',920,490,80,37,'#f4f8fa'),
+      text('game_date',s.date.toUpperCase(),100,940,790,39,ink),
+      text('tipoff_time',s.time.toUpperCase(),1030,940,790,39,ink),
+      text('event_venue',s.venue.toUpperCase(),180,1000,1560,20,blue)];
+  }
+  function spotlightScene(s){
+    const bg=imageLayer('backplate',c=>{
+      c.fillStyle='#08090d';c.fillRect(0,0,W,H);
+      const haze=c.createRadialGradient(960,510,50,960,510,950);haze.addColorStop(0,'#292d36');haze.addColorStop(1,'#08090d');c.fillStyle=haze;c.fillRect(0,0,W,H);
+      for(const [x,lean] of [[300,170],[1620,-170]]){
+        const beam=c.createLinearGradient(0,70,0,720);beam.addColorStop(0,'#ecf5ff38');beam.addColorStop(.6,'#ecf5ff0e');beam.addColorStop(1,'#ecf5ff00');
+        poly(c,[[x-20,55],[x+20,55],[x+lean+310,720],[x+lean-310,720]],beam);
+        const flare=c.createRadialGradient(x,66,0,x,66,110);flare.addColorStop(0,'#ffffffbd');flare.addColorStop(.12,'#d5e9ff43');flare.addColorStop(1,'#d5e9ff00');c.fillStyle=flare;c.fillRect(x-110,0,220,176);
+      }
+      c.fillStyle='#07090dcc';c.fillRect(0,866,W,214);
+      line(c,64,908,1856,908,'#d9cbb35a');
+      for(let x=64;x<W-64;x+=16)line(c,x,1044,x+5,1044,'#b3c6d62c');
+    });
+    const accents=imageLayer('team_panels',c=>{
+      for(const [x,color,img] of [[480,s.awayColor,s.awayLogo],[1440,s.homeColor,s.homeLogo]]){
+        const glow=c.createRadialGradient(x,580,30,x,580,380);glow.addColorStop(0,color+'48');glow.addColorStop(1,color+'00');c.fillStyle=glow;c.fillRect(x-380,200,760,760);
+        c.save();c.translate(x,685);c.scale(1,.21);circle(c,0,0,300,'#030507');c.strokeStyle='#a4b6c33f';c.lineWidth=4;c.beginPath();c.arc(0,0,300,0,Math.PI*2);c.stroke();c.restore();
+        c.save();c.shadowColor='#00000080';c.shadowBlur=30;c.shadowOffsetY=18;
+        poly(c,[[x-213,315],[x+213,315],[x+213,640],[x,690],[x-213,640]],'#c4c6c3');c.restore();
+        poly(c,[[x-207,321],[x+207,321],[x+207,636],[x,683],[x-207,636]],logoBackground(img));
+        line(c,x-207,321,x+207,321,color,7);
+        c.fillStyle='#090d14d9';c.fillRect(x-395,757,790,109);
+        line(c,x-140,864,x+140,864,color,4);
+      }
+      line(c,960,332,960,448,'#d9cbb340');line(c,960,553,960,687,'#d9cbb340');
+    });
+    return [bg,accents,brand(s,[80,80,246,198]),...teams(s,[[330,330,630,630],[1290,330,1590,630]]),
+      text('competition',s.category,370,74,1180,26,'#d9cbb3'),
+      text('sport_heading','BASKETBALL',330,130,1260,94,'#f5f2eb'),
+      text('visitor_name',s.awayName.toUpperCase(),108,783,744,69,'#f5f2eb'),
+      text('home_name',s.homeName.toUpperCase(),1068,783,744,69,'#f5f2eb'),
+      text('versus','VS',880,471,160,58,'#d9cbb3'),
+      text('game_date',s.date.toUpperCase(),180,939,700,40,'#f5f2eb'),
+      text('tipoff_time',s.time.toUpperCase(),1040,939,700,40,'#f5f2eb'),
+      text('event_venue',s.venue.toUpperCase(),200,1000,1520,20,'#b3bdc9')];
+  }
   const templates=[
     {id:'classic',name:'Classic',build:classicScene},
     {id:'baseline',name:'Baseline',build:baselineScene},
@@ -312,7 +424,10 @@ window.MatchupTemplate = (() => {
     {id:'hardwood',name:'Hardwood',build:hardwoodScene},
     {id:'pulse',name:'Pulse',build:pulseScene},
     {id:'alloy',name:'Alloy',build:alloyScene},
-    {id:'orbit',name:'Orbit',build:orbitScene}
+    {id:'orbit',name:'Orbit',build:orbitScene},
+    {id:'rivalry',name:'Rivalry',build:rivalryScene},
+    {id:'courtline',name:'Courtline',build:courtlineScene},
+    {id:'spotlight',name:'Spotlight',build:spotlightScene}
   ];
   function scene(s,id='classic'){return (templates.find(t=>t.id===id)||templates[0]).build(s);}
   function draw(target,layers,{plate=false,guides=false}={}){const c=target.getContext('2d');c.clearRect(0,0,W,H);for(const l of layers){if(plate&&l.name!=='backplate')continue;if(l.type==='image'){c.drawImage(l.canvas,0,0);}else{c.fillStyle=l.color;c.font=`${l.weight} ${l.size}px ${l.font}`;c.textBaseline='top';c.textAlign=l.align;c.fillText(l.value,l.align==='center'?l.x+l.w/2:l.align==='right'?l.x+l.w:l.x,l.y);}}if(guides){c.strokeStyle='#72f6b9';c.lineWidth=2;c.setLineDash([12,10]);c.strokeRect(64,54,1792,972);c.setLineDash([]);}return target;}
