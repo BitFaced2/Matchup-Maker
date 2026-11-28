@@ -32,10 +32,10 @@ def main():
         with Image.open(OUT/'01_jackson_vs_wellston.png') as a,Image.open(OUT/'guide_free_export.png') as b:
             assert ImageChops.difference(a,b).getbbox() is None,'Guides leaked into export'
         page.uncheck('#guides');page.check('#backplate');save(ROOT/'design/hardwood-backplate.png');page.uncheck('#backplate')
-        for index,name in [('1','02_vinton_county_vs_oak_hill'),('2','03_ironton_vs_wheelersburg')]:
-            page.select_option('#preset',index)
-            expected='VINTON COUNTY' if index=='1' else 'IRONTON'
-            page.wait_for_function('(v)=>current.some(l=>l.name==="visitor_name" && l.value===v)',arg=expected)
+        for away,home,name in [('vinton_county','oak_hill','02_vinton_county_vs_oak_hill'),('ironton','wheelersburg','03_ironton_vs_wheelersburg')]:
+            for side,school_id in [('away',away),('home',home)]:
+                page.select_option('#'+side+'School',school_id)
+                page.wait_for_function('([side,id])=>state[side+"Name"]===SCHOOL_CATALOG.find(s=>s.id===id).name',arg=[side,school_id])
             save(OUT/(name+'.png'))
         page.select_option('#awaySchool','bloom-carroll')
         page.wait_for_function('state.awayLogo === null')
@@ -46,7 +46,7 @@ def main():
         assert all(l['x']>=64 and l['x']+l['w']<=1856 and l['y']+l['h']<=1026 for l in fit)
         save(OUT/'04_long_names_same_colors.png')
         assert not errors,errors
-        (OUT/'validation.json').write_text(json.dumps({'browser_errors':errors,'checks':['PNG and JPG exports','editable GT download','guides excluded from exports','real school presets','missing logo fallback','long name fit','matching colors','empty optional venue'],'text_geometry':fit},indent=2),encoding='utf-8')
+        (OUT/'validation.json').write_text(json.dumps({'browser_errors':errors,'checks':['PNG and JPG exports','editable GT download','guides excluded from exports','individual school selectors','missing logo fallback','long name fit','matching colors','empty optional venue'],'text_geometry':fit},indent=2),encoding='utf-8')
         browser.close()
     print('Browser export and layout checks passed; review images saved.')
 

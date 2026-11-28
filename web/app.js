@@ -1,10 +1,8 @@
 const $=id=>document.getElementById(id),T=MatchupTemplate;
 const fields=['awayName','homeName','awayColor','homeColor','category','date','time','venue'];
-const state={awayLogo:null,homeLogo:null,brand:null};let current=[];let loading=0;
+const state={awayLogo:null,homeLogo:null,brand:null};let current=[];
 function render(){for(const f of fields)state[f]=$(f).value;for(const side of ['away','home']){const select=$(side+'School');if(select){const school=(window.SCHOOL_CATALOG||[]).find(s=>s.name.toLowerCase()===state[side+'Name'].toLowerCase());select.value=school?school.id:'';}}current=T.scene(state);T.draw($('preview'),current,{plate:$('backplate').checked,guides:$('guides').checked});}
 async function loadImage(url){const im=new Image();im.src=url;await im.decode();return im;}
-function applyValues(s){for(const f of fields)if(s[f]!==undefined)$(f).value=s[f];}
-const presets=window.LOCAL_PRESETS||[];for(let i=0;i<presets.length;i++){const o=document.createElement('option');o.value=String(i);o.textContent=presets[i].label;$('preset').append(o);}
 for(const side of ['away','home']){
  const label=document.createElement('label');label.textContent='School library';const select=document.createElement('select');select.id=side+'School';label.append(select);
  const first=document.createElement('option');first.value='';first.textContent='Choose a school…';select.append(first);
@@ -12,7 +10,6 @@ for(const side of ['away','home']){
  $(side+'Name').parentElement.before(label);
  select.onchange=async()=>{const school=(window.SCHOOL_CATALOG||[]).find(s=>s.id===select.value);if(!school)return;try{const logo=school.logo?await loadImage(school.logo):null;state[side+'Logo']=logo;$(side+'Name').value=school.name;$(side+'Color').value=school.primary_color;render();$('status').textContent=school.logo?'School loaded. Edit the game details before exporting.':school.name+' has no saved logo. Upload one or use the initials preview.';}catch(e){$('status').textContent='Logo could not be loaded: '+e.message;}};
 }
-$('preset').addEventListener('change',async()=>{let version=++loading;try{let s=$('preset').value==='generic'?{awayName:'NORTH RIDGE',homeName:'CENTRAL',awayColor:'#235bba',homeColor:'#c73544'}:presets[Number($('preset').value)];const [a,h]=await Promise.all([s.awayLogo?loadImage(s.awayLogo):null,s.homeLogo?loadImage(s.homeLogo):null]);if(version!==loading)return;state.awayLogo=a;state.homeLogo=h;applyValues(s);render();}catch(e){$('status').textContent='Could not load that preset: '+e.message;}});
 for(const f of fields)$(f).addEventListener('input',render);for(const f of ['guides','backplate'])$(f).addEventListener('change',render);
 for(const side of ['away','home'])$(side+'Logo').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);try{state[side+'Logo']=await loadImage(url);render();}catch{$('status').textContent='That image could not be read. Use PNG, JPG, or WebP.';}finally{URL.revokeObjectURL(url);}});
 $('swap').onclick=()=>{[state.awayLogo,state.homeLogo]=[state.homeLogo,state.awayLogo];for(const suffix of ['Name','Color'])[$('away'+suffix).value,$('home'+suffix).value]=[$('home'+suffix).value,$('away'+suffix).value];render();};
@@ -22,4 +19,4 @@ async function exportGraphic(kind){const buttons=[...document.querySelectorAll('
 if(kind==='gtzip'){if($('backplate').checked)throw Error('Turn off Backplate only to export an editable matchup title.');$('status').textContent='Building editable vMix title…';const layers=current.map(l=>l.type==='image'?{type:'image',name:l.name,data:l.canvas.toDataURL('image/png')}:l);const response=await fetch('/api/gtzip',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({layers,thumbnail:out.toDataURL('image/png')})});if(!response.ok)throw Error(await response.text());download(await response.blob(),base+'.gtzip');$('status').textContent='vMix title exported. Check the editable text and logo placement in vMix before broadcast.';}else{const blob=await new Promise(resolve=>out.toBlob(resolve,kind==='jpg'?'image/jpeg':'image/png',.93));download(blob,base+'.'+kind);$('status').textContent='Exported at 1920 × 1080. Safe-area guides are excluded.';}}
 catch(e){$('status').textContent='Export failed: '+e.message;}finally{buttons.forEach(b=>b.disabled=false);}}
 document.querySelectorAll('[data-export]').forEach(b=>b.onclick=()=>exportGraphic(b.dataset.export));
-window.templateReady=(async()=>{if(window.LOCAL_BRAND)try{state.brand=await loadImage(window.LOCAL_BRAND);}catch{}if(presets.length){const s=presets[0];applyValues(s);[state.awayLogo,state.homeLogo]=await Promise.all([loadImage(s.awayLogo),loadImage(s.homeLogo)]);$('preset').value='0';}render();})();
+window.templateReady=(async()=>{if(window.LOCAL_BRAND)try{state.brand=await loadImage(window.LOCAL_BRAND);}catch{}for(const [side,id] of [['away','jackson'],['home','wellston']]){const school=(window.SCHOOL_CATALOG||[]).find(s=>s.id===id);if(school){$(side+'Name').value=school.name;$(side+'Color').value=school.primary_color;state[side+'Logo']=school.logo?await loadImage(school.logo):null;}}render();})();

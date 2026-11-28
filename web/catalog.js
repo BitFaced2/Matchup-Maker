@@ -511,42 +511,4 @@ window.SCHOOL_CATALOG=[
     "logo": "assets/schools/Ashland.png"
   }
 ];
-window.LOCAL_PRESETS=[
-  {
-    "label": "Jackson vs Wellston",
-    "awayName": "Jackson",
-    "homeName": "Wellston",
-    "awayColor": "#CF2129",
-    "homeColor": "#F7A71C",
-    "awayLogo": "assets/schools/Jackson.png",
-    "homeLogo": "assets/schools/Wellston.png"
-  },
-  {
-    "label": "Vinton County vs Oak Hill",
-    "awayName": "Vinton County",
-    "homeName": "Oak Hill",
-    "awayColor": "#500D1E",
-    "homeColor": "#211918",
-    "awayLogo": "assets/schools/Vinton_County.png",
-    "homeLogo": "assets/schools/Oak_Hill.png"
-  },
-  {
-    "label": "Ironton vs Wheelersburg",
-    "awayName": "Ironton",
-    "homeName": "Wheelersburg",
-    "awayColor": "#1C1C1C",
-    "homeColor": "#F69A2E",
-    "awayLogo": "assets/schools/Ironton.png",
-    "homeLogo": "assets/schools/Wheelersburg.png"
-  },
-  {
-    "label": "Chillicothe vs Miami Trace",
-    "awayName": "Chillicothe",
-    "homeName": "Miami Trace",
-    "awayColor": "#2E53A1",
-    "homeColor": "#F4B83B",
-    "awayLogo": "assets/schools/Chillicothe.png",
-    "homeLogo": "assets/schools/Miami_Trace.png"
-  }
-];
 window.LOCAL_BRAND="assets/tms.png";

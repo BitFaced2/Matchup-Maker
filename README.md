@@ -10,7 +10,7 @@ The first basketball template, **Hardwood**, includes an original neutral arena/
 
 Run `python -m pip install -r requirements.txt`, then `python launch.py`. The local preview opens in your browser. Python 3.10 or newer is required. The Windows desktop shortcut uses `pythonw.exe` to open it without a console window. Run `powershell -ExecutionPolicy Bypass -File tools/create-shortcut.ps1` to create it on another Windows workstation.
 
-Select teams or a sample matchup, change names/colors/logos/details, then export PNG, JPG, or vMix title. Turn on **Backplate only** to export the neutral background. Safe-area guides never appear in exports. Sample dates and times are placeholders, not verified fixtures.
+Select each school, change names/colors/logos/details, then export PNG, JPG, or vMix title. Turn on **Backplate only** to export the neutral background. Safe-area guides never appear in exports. Sample dates and times are placeholders, not verified fixtures.
 
 ## vMix output
 
@@ -25,7 +25,7 @@ In vMix, use Add Input → Title → Browse to open the `.gtzip`. Check both log
 - `web/template.js`: shared layout and original canvas backplate geometry.
 - `web/app.js`: template preview and exports.
 - `web/assets/`: TMS branding and available school logos.
-- `web/catalog.js`: school catalog and review presets.
+- `web/catalog.js`: school catalog and branding asset reference.
 - `gt_export.py`: editable GT archive construction.
 - `docs/`: product scope, data model, and implementation milestones.
 - `design/`: exported neutral backplate and reference material.
