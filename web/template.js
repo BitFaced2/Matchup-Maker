@@ -50,6 +50,8 @@ window.MatchupTemplate = (() => {
     while(probe.measureText(value).width>w-12&&size>18){size-=1;probe.font=`${weight} ${size}px Arial`;}
     return {type:'text',name,value,x,y,w,h:Math.ceil(size*1.3),size,color,align,weight,font:'Arial'};
   }
+  // Stacked titles already name the sport; keep only the competition qualifier above it.
+  const competitionLabel=value=>String(value||'').trim().replace(/\s+BASKETBALL$/i,'');
   function classicScene(s){let bg=canvas();backplate(bg.getContext('2d'));let p=canvas();panels(p.getContext('2d'),s.awayColor,s.homeColor,s.awayLogo,s.homeLogo,s.logoBackdrops);
     const layers=[{type:'image',name:'backplate',canvas:bg},{type:'image',name:'team_panels',canvas:p},{type:'image',name:'brand_logo',canvas:brandLayer(s.brand)},
       {type:'image',name:'visitor_logo',canvas:logoLayer(s.awayLogo,480),box:[342,316,618,592]},{type:'image',name:'home_logo',canvas:logoLayer(s.homeLogo,1440),box:[1302,316,1578,592]},
@@ -97,8 +99,8 @@ window.MatchupTemplate = (() => {
       }
     });
     return [bg,accents,brand(s,[79,65,223,167]),...teams(s,[[1541,277,1761,497],[1541,607,1761,827]]),
-      text('sport_heading','BASKETBALL',286,65,1000,92,ink,'left'),
-      text('competition',s.category,292,167,1030,25,muted,'left'),
+      text('sport_heading','BASKETBALL',286,96,1000,86,ink,'left'),
+      text('competition',competitionLabel(s.category),292,57,1030,25,muted,'left'),
       text('game_date',s.date.toUpperCase(),1360,81,480,32,ink,'right'),
       text('tipoff_time',s.time.toUpperCase(),1360,139,480,30,muted,'right'),
       text('visitor_name',s.awayName.toUpperCase(),136,347,1230,110,ink,'left'),
@@ -126,8 +128,8 @@ window.MatchupTemplate = (() => {
       line(c,64,980,1856,980,'#12233228');
     });
     return [bg,accents,brand(s,[1680,64,1836,176]),...teams(s,[[280,322,600,642],[1308,322,1628,642]]),
-      text('sport_heading','BASKETBALL',80,57,1460,126,'#f4f5ef','left',900),
-      text('competition',s.category,88,194,1460,26,'#aebdcb','left'),
+      text('sport_heading','BASKETBALL',80,93,1460,110,'#f4f5ef','left',900),
+      text('competition',competitionLabel(s.category),88,54,1460,26,'#aebdcb','left'),
       text('visitor_name',s.awayName.toUpperCase(),80,728,750,86),
       text('home_name',s.homeName.toUpperCase(),1090,728,750,86),
       text('versus','VS',865,463,180,54),
@@ -223,8 +225,8 @@ window.MatchupTemplate = (() => {
       c.fillStyle='#eef0e9';c.fillRect(64,934,8,44);
     });
     return [bg,accents,brand(s,[1672,66,1836,182]),...teams(s,[[302,316,642,656],[1278,316,1618,656]]),
-      text('sport_heading','BASKETBALL',64,54,1520,132,'#f7f8f1','left',900),
-      text('competition',s.category,72,191,1400,23,'#c9cec9','left'),
+      text('sport_heading','BASKETBALL',64,91,1520,98,'#f7f8f1','left',900),
+      text('competition',competitionLabel(s.category),72,54,1400,23,'#c9cec9','left'),
       text('visitor_name',s.awayName.toUpperCase(),86,730,772,76),
       text('home_name',s.homeName.toUpperCase(),1062,730,772,76),
       text('versus','VS',905,495,110,49),
@@ -260,8 +262,8 @@ window.MatchupTemplate = (() => {
       line(c,166,906,1754,906,'#bacbdd',3);
     });
     return [bg,accents,brand(s,[76,74,244,192]),...teams(s,[[316,331,616,631],[1304,331,1604,631]]),
-      text('sport_heading','BASKETBALL',328,65,1264,92,'#edf4fc'),
-      text('competition',s.category,416,174,1088,25,'#bcd2e8'),
+      text('sport_heading','BASKETBALL',328,103,1264,80,'#edf4fc'),
+      text('competition',competitionLabel(s.category),416,58,1088,25,'#bcd2e8'),
       text('visitor_name',s.awayName.toUpperCase(),170,738,690,65),
       text('home_name',s.homeName.toUpperCase(),1060,738,690,65),
       text('versus','VS',913,473,94,43),
@@ -297,7 +299,7 @@ window.MatchupTemplate = (() => {
       line(c,960,938,960,974,'#a4ebff60');
     });
     return [bg,accents,brand(s,[84,70,244,182]),...teams(s,[[330,332,630,632],[1290,332,1590,632]]),
-      text('competition',s.category,340,62,1240,27,'#9cdbef'),
+      text('competition',competitionLabel(s.category),340,62,1240,27,'#9cdbef'),
       text('sport_heading','BASKETBALL',340,114,1240,90,'#edfaff'),
       text('visitor_name',s.awayName.toUpperCase(),112,771,736,67),
       text('home_name',s.homeName.toUpperCase(),1072,771,736,67),
@@ -334,8 +336,8 @@ window.MatchupTemplate = (() => {
       poly(c,[[918,421],[1006,442],[992,494],[1029,513],[1006,585],[908,554],[929,505],[895,484]],'#e9e4d6');
     });
     return [bg,accents,brand(s,[1660,67,1840,195]),...teams(s,[[324,337,624,637],[1296,337,1596,637]]),
-      text('sport_heading','BASKETBALL',64,54,1490,132,'#f0eddf','left',900),
-      text('competition',s.category,76,193,1440,23,'#c8c8ba','left'),
+      text('sport_heading','BASKETBALL',64,92,1490,100,'#f0eddf','left',900),
+      text('competition',competitionLabel(s.category),76,54,1440,23,'#c8c8ba','left'),
       text('visitor_name',s.awayName.toUpperCase(),104,799,716,67),
       text('home_name',s.homeName.toUpperCase(),1100,799,716,67),
       text('versus','VS',902,477,116,48,'#151919'),
@@ -373,8 +375,8 @@ window.MatchupTemplate = (() => {
       line(c,960,938,960,980,'#132e4530',2);
     });
     return [bg,accents,brand(s,[82,69,232,171]),...teams(s,[[330,348,630,648],[1290,348,1590,648]]),
-      text('sport_heading','BASKETBALL',298,59,1220,102,ink,'left'),
-      text('competition',s.category,304,178,1450,25,blue,'left'),
+      text('sport_heading','BASKETBALL',298,98,1220,90,ink,'left'),
+      text('competition',competitionLabel(s.category),304,57,1450,25,blue,'left'),
       text('visitor_name',s.awayName.toUpperCase(),160,745,640,63,ink),
       text('home_name',s.homeName.toUpperCase(),1120,745,640,63,ink),
       text('versus','VS',920,490,80,37,'#f4f8fa'),
@@ -409,7 +411,7 @@ window.MatchupTemplate = (() => {
       line(c,960,332,960,448,'#d9cbb340');line(c,960,553,960,687,'#d9cbb340');
     });
     return [bg,accents,brand(s,[80,80,246,198]),...teams(s,[[330,330,630,630],[1290,330,1590,630]]),
-      text('competition',s.category,370,74,1180,26,'#d9cbb3'),
+      text('competition',competitionLabel(s.category),370,74,1180,26,'#d9cbb3'),
       text('sport_heading','BASKETBALL',330,130,1260,94,'#f5f2eb'),
       text('visitor_name',s.awayName.toUpperCase(),108,783,744,69,'#f5f2eb'),
       text('home_name',s.homeName.toUpperCase(),1068,783,744,69,'#f5f2eb'),
