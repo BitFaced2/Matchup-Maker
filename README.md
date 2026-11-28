@@ -13,9 +13,9 @@ Four basketball templates include original backplates, independently generated t
 | Classic | The original two-panel layout, formerly called Hardwood. |
 | Baseline | Light editorial layout with stacked teams and large left-aligned names. |
 | Fastbreak | Bold diagonal split, large logos, and a light information strip. |
-| After Hours | Dark arena layout with outlined logo frames and team-color lighting. |
+| Hardwood | Warm maple planks, visible wood grain, and an overhead basketball court with team-color logo rings. |
 
-The template cards show your current matchup. Switching templates keeps the entered game details and logos. The selected template is remembered between sessions; game details are not yet persisted. Export filenames include the template name.
+Choose a template from the dropdown in the left panel. A small preview underneath shows your current matchup in the selected design. Switching templates keeps the entered game details and logos. The selected template is remembered between sessions; game details are not yet persisted. Export filenames include the template name.
 
 Run `python -m pip install -r requirements.txt`, then `python launch.py`. The local preview opens in your browser. Python 3.10 or newer is required. The Windows desktop shortcut uses `pythonw.exe` to open it without a console window. Run `powershell -ExecutionPolicy Bypass -File tools/create-shortcut.ps1` to create it on another Windows workstation.
 

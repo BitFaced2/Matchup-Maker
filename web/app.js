@@ -2,25 +2,18 @@ const $=id=>document.getElementById(id),T=MatchupTemplate;
 const fields=['awayName','homeName','awayColor','homeColor','category','date','time','venue'];
 const state={awayLogo:null,homeLogo:null,brand:null};let current=[];
 let activeTemplate='classic';
-try{const saved=localStorage.getItem('mm.template');if(T.templates.some(t=>t.id===saved))activeTemplate=saved;}catch{}
-const templateCards=[];
+try{let saved=localStorage.getItem('mm.template');if(saved==='after-hours')saved='hardwood';if(T.templates.some(t=>t.id===saved))activeTemplate=saved;}catch{}
 for(const template of T.templates){
- const button=document.createElement('button');button.className='template-card';button.dataset.template=template.id;
- button.setAttribute('aria-label',template.name);button.setAttribute('aria-pressed','false');
- const thumbnail=document.createElement('canvas');thumbnail.width=320;thumbnail.height=180;thumbnail.setAttribute('aria-hidden','true');
- const caption=document.createElement('span');caption.textContent=template.name;button.append(thumbnail,caption);
- button.onclick=()=>{activeTemplate=template.id;try{localStorage.setItem('mm.template',activeTemplate);}catch{}render();};
- $('template-picker').append(button);templateCards.push({template,button,thumbnail});
+ const option=document.createElement('option');option.value=template.id;option.textContent=template.name;$('template-select').append(option);
 }
+$('template-select').value=activeTemplate;
+$('template-select').onchange=()=>{activeTemplate=$('template-select').value;try{localStorage.setItem('mm.template',activeTemplate);}catch{}render();};
 function render(){
  for(const f of fields)state[f]=$(f).value;
  for(const side of ['away','home']){const select=$(side+'School');if(select){const school=(window.SCHOOL_CATALOG||[]).find(s=>s.name.toLowerCase()===state[side+'Name'].toLowerCase());select.value=school?school.id:'';}}
- for(const {template,button,thumbnail} of templateCards){
-  const layers=T.scene(state,template.id),selected=template.id===activeTemplate;
-  button.setAttribute('aria-pressed',String(selected));
-  const image=T.draw(T.canvas(),layers);thumbnail.getContext('2d').drawImage(image,0,0,320,180);
-  if(selected){current=layers;$('template-name').textContent=template.name.toUpperCase();}
- }
+ current=T.scene(state,activeTemplate);
+ $('template-name').textContent=T.templates.find(t=>t.id===activeTemplate).name.toUpperCase();
+ const image=T.draw(T.canvas(),current);$('template-thumbnail').getContext('2d').drawImage(image,0,0,320,180);
  T.draw($('preview'),current,{plate:$('backplate').checked,guides:$('guides').checked});
 }
 async function loadImage(url){const im=new Image();im.src=url;await im.decode();return im;}

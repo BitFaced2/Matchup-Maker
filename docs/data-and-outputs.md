@@ -8,9 +8,9 @@ Records belong to a team and season, never to a school globally. School aliases 
 
 ## Template contract
 
-Classic, Baseline, Fastbreak, and After Hours use a 1920 × 1080 canvas and a 64-pixel horizontal / 54-pixel vertical safe margin. `MatchupTemplate.templates` registers the designs; `MatchupTemplate.scene(state, templateId)` returns their named image and text layers. Preview, PNG/JPG, and GT packaging consume this same scene.
+Classic, Baseline, Fastbreak, and Hardwood use a 1920 × 1080 canvas and a 64-pixel horizontal / 54-pixel vertical safe margin. `MatchupTemplate.templates` registers the designs; `MatchupTemplate.scene(state, templateId)` returns their named image and text layers. Preview, PNG/JPG, and GT packaging consume this same scene.
 
-Backplates contain neutral artwork only. Team panels and accents are generated from selected colors. Logos preserve aspect ratio within the replacement area defined by their template: 276 × 276 in Classic, 220 × 220 in Baseline, 320 × 320 in Fastbreak, and 304 × 304 in After Hours. Image layers supply their crop/replacement rectangle as `box: [left, top, right, bottom]`; GT packaging validates it and uses those same coordinates. Text layers carry explicit bounds, fitted font size, color, alignment, and content. Arial is used to avoid shipping/installing fonts for the proof.
+Backplates contain neutral artwork only. Team panels and accents are generated from selected colors. Logos preserve aspect ratio within the replacement area defined by their template: 276 × 276 in Classic, 220 × 220 in Baseline, 320 × 320 in Fastbreak, and 304 × 304 in Hardwood. Image layers supply their crop/replacement rectangle as `box: [left, top, right, bottom]`; GT packaging validates it and uses those same coordinates. Text layers carry explicit bounds, fitted font size, color, alignment, and content. Arial is used to avoid shipping/installing fonts for the proof.
 
 PNG/JPG are flattened opaque images. GT titles contain native TextBlocks plus independent image resources. Color panels are bitmap layers in the first proof; app-side color changes regenerate them. Native vMix color controls and title animation are not implemented.
 

@@ -24,8 +24,10 @@ def main():
         original=page.evaluate('Object.fromEntries(fields.map(f=>[f,document.getElementById(f).value]))')
         for template in choices:
             key,name=template['id'],template['name']
-            page.click(f'[data-template="{key}"]')
-            assert page.get_by_role('button',name=name,exact=True).get_attribute('aria-pressed')=='true'
+            page.select_option('#template-select',key)
+            assert page.input_value('#template-select')==key
+            assert page.locator('aside #template-thumbnail').count()==1
+            assert page.locator('#template-picker').count()==0
             assert page.evaluate('Object.fromEntries(fields.map(f=>[f,document.getElementById(f).value]))')==original
             raw=page.evaluate("document.getElementById('preview').toDataURL('image/png')")
             samples.append((name,raw))
@@ -77,8 +79,10 @@ def main():
                 else:page.fill('#'+field,value)
             audits.append({'template':key,'formats':['png','jpg','gtzip'],'text_safe_area':True,'logo_coordinates_match':True})
         page.reload();page.evaluate('window.templateReady')
-        assert page.locator('[data-template="after-hours"]').get_attribute('aria-pressed')=='true'
-        page.click('[data-template="classic"]')
+        assert page.input_value('#template-select')=='hardwood'
+        page.evaluate("localStorage.setItem('mm.template','after-hours')")
+        page.reload();page.evaluate('window.templateReady')
+        assert page.input_value('#template-select')=='hardwood'
         page.screenshot(path=str(OUT/'picker.png'),full_page=True)
         page.set_viewport_size({'width':1100,'height':900})
         assert page.evaluate('document.documentElement.scrollWidth<=innerWidth')

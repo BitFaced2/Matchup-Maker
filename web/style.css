@@ -2,10 +2,4 @@
 
 .status:empty{display:none}
 
-.template-picker{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px;margin-bottom:26px}
-.template-card{padding:5px;background:#101923;border:1px solid #354354;min-width:0;overflow:hidden;text-align:left;transition:border-color .15s}
-.template-card canvas{border-radius:3px}
-.template-card span{display:block;padding:10px 8px 7px;font-size:12px}
-.template-card[aria-pressed="true"]{border-color:#f0b970;box-shadow:0 0 0 1px #f0b970;color:#f0b970}
-.template-card:focus-visible{outline:2px solid #f0b970;outline-offset:4px}
-@media(max-width:900px){.template-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.selected-template-preview{border:1px solid #354354;border-radius:6px;overflow:hidden;margin:0 0 28px;background:#0b121b}

@@ -134,41 +134,77 @@ window.MatchupTemplate = (() => {
       text('tipoff_time',s.time.toUpperCase(),1000,918,840,43,'#112333','right'),
       text('event_venue',s.venue.toUpperCase(),80,990,1760,26,'#435563','left')];
   }
-  function afterHoursScene(s){
-    const bg=imageLayer('backplate',c=>{
-      c.fillStyle='#06080e';c.fillRect(0,0,W,H);
-      for(let x=80;x<1920;x+=80)line(c,x,250,x,850,'#a9b8e009');
-      for(let y=250;y<880;y+=60)line(c,64,y,1856,y,'#a9b8e009');
-      c.save();c.translate(960,1040);c.scale(1,.25);c.strokeStyle='#b2bed12a';c.lineWidth=4;
-      for(const r of [160,400,730]){c.beginPath();c.arc(0,0,r,Math.PI,Math.PI*2);c.stroke();}c.restore();
-      line(c,64,246,1856,246,'#75829938');line(c,64,875,1856,875,'#75829938');
-    });
-    const accents=imageLayer('team_panels',c=>{
-      for(const [x,color,img] of [[480,s.awayColor,s.awayLogo],[1440,s.homeColor,s.homeLogo]]){
-        let g=c.createRadialGradient(x,495,70,x,495,440);g.addColorStop(0,color+'68');g.addColorStop(.55,color+'25');g.addColorStop(1,color+'00');c.fillStyle=g;c.fillRect(x-440,250,880,625);
-        c.fillStyle=logoBackground(img);c.fillRect(x-184,326,368,368);
-        outline(c,x-200,310,400,400,color,2);
-        for(const dx of [-214,214]){line(c,x+dx,342,x+dx,385,'#d8dfeb',3);line(c,x+dx,635,x+dx,678,'#d8dfeb',3);}
-        line(c,x-88,831,x+88,831,color,5);
+  let woodCourt=null;
+  function hardwoodBackplate(){
+    if(woodCourt)return woodCourt;
+    woodCourt=canvas();const c=woodCourt.getContext('2d');
+    let seed=24093;
+    const random=()=>{seed=(Math.imul(seed,1664525)+1013904223)>>>0;return seed/4294967296;};
+    const shades=['#d5a66c','#dfb87f','#d4a46a','#e4be86','#cda06a','#dfb47b','#e6c38f'];
+    c.fillStyle='#ddb37c';c.fillRect(0,0,W,H);
+    // Staggered maple boards with continuous lengthwise grain, generated once.
+    for(let y=0;y<H;y+=42){
+      let x=-Math.round(random()*540);
+      while(x<W){
+        const width=320+Math.round(random()*540),shade=shades[Math.floor(random()*shades.length)];
+        c.fillStyle=shade;c.fillRect(x,y,width,42);
+        const sheen=c.createLinearGradient(0,y,0,y+42);sheen.addColorStop(0,'#fff7d921');sheen.addColorStop(.5,'#fff7d900');sheen.addColorStop(1,'#67472114');c.fillStyle=sheen;c.fillRect(x,y,width,42);
+        c.save();c.beginPath();c.rect(x+1,y+1,width-2,40);c.clip();
+        for(let strand=0;strand<13;strand++){
+          const sy=y+2+random()*38,bend=2+random()*8;
+          c.beginPath();c.moveTo(x,sy);c.bezierCurveTo(x+width*.27,sy-bend,x+width*.66,sy+bend,x+width,sy+random()*4-2);
+          c.strokeStyle=strand%3===0?'#6e451f23':'#fff3d425';c.lineWidth=.45+random()*.7;c.stroke();
+        }
+        c.restore();line(c,x,y,x+width,y,'#73532f53');line(c,x+width,y,x+width,y+42,'#6b4c2d45');
+        line(c,x+1,y+1,x+width-1,y+1,'#fff2cd55');x+=width;
       }
-      line(c,960,310,960,425,'#ffffff38');line(c,960,602,960,712,'#ffffff38');
-      line(c,960,917,960,960,'#ffffff2e');
+    }
+    // A full overhead court makes the surface unmistakably basketball hardwood.
+    c.save();c.strokeStyle='#fff7dfbc';c.lineWidth=5;
+    c.strokeRect(48,54,1824,972);line(c,960,54,960,1026,'#fff7dfbc',5);
+    c.beginPath();c.arc(960,540,140,0,Math.PI*2);c.stroke();
+    for(const right of [false,true]){
+      c.save();if(right){c.translate(W,0);c.scale(-1,1);}
+      c.fillStyle='#9d622218';c.fillRect(48,387,366,306);c.strokeRect(48,387,366,306);
+      c.beginPath();c.arc(414,540,115,-Math.PI/2,Math.PI/2);c.stroke();
+      c.setLineDash([14,12]);c.beginPath();c.arc(414,540,115,Math.PI/2,Math.PI*1.5);c.stroke();c.setLineDash([]);
+      c.beginPath();c.arc(153,540,448,-1.3,1.3);c.stroke();
+      line(c,48,108,273,108,'#fff7dfbc',5);line(c,48,972,273,972,'#fff7dfbc',5);
+      line(c,136,485,136,595,'#fff7dfbc',5);c.beginPath();c.arc(158,540,20,0,Math.PI*2);c.stroke();
+      c.restore();
+    }
+    c.restore();
+    const finish=c.createLinearGradient(0,0,W,H);finish.addColorStop(0,'#fff4d013');finish.addColorStop(.45,'#fff4d000');finish.addColorStop(1,'#6f3e151f');c.fillStyle=finish;c.fillRect(0,0,W,H);
+    return woodCourt;
+  }
+  function hardwoodScene(s){
+    const bg={type:'image',name:'backplate',canvas:hardwoodBackplate()};
+    const accents=imageLayer('team_panels',c=>{
+      c.fillStyle='#12212ff5';c.fillRect(64,54,1792,160);c.fillRect(64,890,1792,136);
+      line(c,960,916,960,962,'#fff5db40');
+      for(const [x,color,img] of [[480,s.awayColor,s.awayLogo],[1440,s.homeColor,s.homeLogo]]){
+        c.save();c.shadowColor='#4d301b50';c.shadowBlur=28;c.shadowOffsetY=12;
+        circle(c,x,510,190,'#12212f');c.restore();circle(c,x,510,180,logoBackground(img));
+        c.strokeStyle=color;c.lineWidth=7;c.beginPath();c.arc(x,510,187,0,Math.PI*2);c.stroke();
+        c.fillStyle='#12212ff5';c.fillRect(x-400,740,800,108);c.fillStyle=color;c.fillRect(x-400,740,800,6);
+      }
+      circle(c,960,510,68,'#12212f');c.strokeStyle='#fff3d7';c.lineWidth=3;c.beginPath();c.arc(960,510,68,0,Math.PI*2);c.stroke();
     });
-    return [bg,accents,brand(s,[80,73,224,177]),...teams(s,[[328,358,632,662],[1288,358,1592,662]]),
-      text('sport_heading','BASKETBALL',370,79,1180,94),
-      text('competition',s.category,370,190,1180,24,'#bcc8da'),
-      text('visitor_name',s.awayName.toUpperCase(),80,750,800,72),
-      text('home_name',s.homeName.toUpperCase(),1040,750,800,72),
-      text('versus','VS',875,463,170,64,'#d8e1ef'),
-      text('game_date',s.date.toUpperCase(),120,918,760,37),
-      text('tipoff_time',s.time.toUpperCase(),1040,918,760,37),
-      text('event_venue',s.venue.toUpperCase(),160,992,1600,23,'#9bacc1')];
+    return [bg,accents,brand(s,[86,81,230,183]),...teams(s,[[328,358,632,662],[1288,358,1592,662]]),
+      text('sport_heading','BASKETBALL',290,87,900,88,'#fff3dc','left'),
+      text('competition',s.category,1240,119,560,28,'#e9c58d','right'),
+      text('visitor_name',s.awayName.toUpperCase(),108,761,744,64),
+      text('home_name',s.homeName.toUpperCase(),1068,761,744,64),
+      text('versus','VS',898,484,124,49,'#fff3dc'),
+      text('game_date',s.date.toUpperCase(),120,917,760,37),
+      text('tipoff_time',s.time.toUpperCase(),1040,917,760,37),
+      text('event_venue',s.venue.toUpperCase(),160,986,1600,23,'#e9c58d')];
   }
   const templates=[
     {id:'classic',name:'Classic',build:classicScene},
     {id:'baseline',name:'Baseline',build:baselineScene},
     {id:'fastbreak',name:'Fastbreak',build:fastbreakScene},
-    {id:'after-hours',name:'After Hours',build:afterHoursScene}
+    {id:'hardwood',name:'Hardwood',build:hardwoodScene}
   ];
   function scene(s,id='classic'){return (templates.find(t=>t.id===id)||templates[0]).build(s);}
   function draw(target,layers,{plate=false,guides=false}={}){const c=target.getContext('2d');c.clearRect(0,0,W,H);for(const l of layers){if(plate&&l.name!=='backplate')continue;if(l.type==='image'){c.drawImage(l.canvas,0,0);}else{c.fillStyle=l.color;c.font=`${l.weight} ${l.size}px ${l.font}`;c.textBaseline='top';c.textAlign=l.align;c.fillText(l.value,l.align==='center'?l.x+l.w/2:l.align==='right'?l.x+l.w:l.x,l.y);}}if(guides){c.strokeStyle='#72f6b9';c.lineWidth=2;c.setLineDash([12,10]);c.strokeRect(64,54,1792,972);c.setLineDash([]);}return target;}

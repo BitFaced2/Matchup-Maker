@@ -13,7 +13,7 @@ def main():
         browser=p.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True)
         page=browser.new_page(viewport={'width':1600,'height':1120})
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-        page.goto('http://127.0.0.1:8764');page.evaluate('window.templateReady');page.click('[data-template="classic"]')
+        page.goto('http://127.0.0.1:8764');page.evaluate('window.templateReady');page.select_option('#template-select','classic')
         def save(path):
             data=page.evaluate("document.getElementById('preview').toDataURL('image/png')")
             path.write_bytes(base64.b64decode(data.split(',')[1]))
