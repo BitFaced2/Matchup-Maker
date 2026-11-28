@@ -6,7 +6,7 @@ Sports graphics for Total Media Sports. Choose a matchup template and produce a 
 
 ## Current milestone
 
-Four basketball templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. A browser-based local preview lets staff try the designs before the desktop shell and weekly schedule interface are built.
+Seven basketball templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. A browser-based local preview lets staff try the designs before the desktop shell and weekly schedule interface are built.
 
 | Template | Design |
 | --- | --- |
@@ -14,6 +14,9 @@ Four basketball templates include original backplates, independently generated t
 | Baseline | Light editorial layout with stacked teams and large left-aligned names. |
 | Fastbreak | Bold diagonal split, large logos, and a light information strip. |
 | Hardwood | Warm maple planks, visible wood grain, and an overhead basketball court with team-color logo rings. |
+| Pulse | Bold broadcast panels, oversized typography, and crisp monochrome framing. |
+| Alloy | Metallic bevels, angular team plates, and a recessed central seam. |
+| Orbit | Illuminated team rings, a perspective grid, and a futuristic arena halo. |
 
 Choose a template from the dropdown in the left panel. A small preview underneath shows your current matchup in the selected design. Switching templates keeps the entered game details and logos. The selected template is remembered between sessions; game details are not yet persisted. Export filenames include the template name.
 
@@ -48,4 +51,4 @@ School and TMS logos are included at TMS's request for its production workflow. 
 
 ## Development
 
-`python -m unittest discover -s tests` runs GT export checks. With the local server running and development dependencies installed, `python tools/review_templates.py` exercises all four templates in PNG/JPG/GTZIP, checks text and logo placement, and builds the comparison sheet. `tools/review_template.py` covers the original layout and school controls. Planned work and remaining acceptance checks are tracked in `docs/build-plan.md`.
+`python -m unittest discover -s tests` runs GT export checks. With the local server running and development dependencies installed, `python tools/review_templates.py` exercises all seven templates in PNG/JPG/GTZIP, checks text and logo placement, and builds the comparison sheet. `tools/review_template.py` covers the original layout and school controls. Planned work and remaining acceptance checks are tracked in `docs/build-plan.md`.

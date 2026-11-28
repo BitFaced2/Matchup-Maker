@@ -1,4 +1,4 @@
-"""Validate all template outputs and generate the four-design comparison."""
+"""Validate all template outputs and generate the template comparison."""
 import base64
 import io
 import json
@@ -79,7 +79,7 @@ def main():
                 else:page.fill('#'+field,value)
             audits.append({'template':key,'formats':['png','jpg','gtzip'],'text_safe_area':True,'logo_coordinates_match':True})
         page.reload();page.evaluate('window.templateReady')
-        assert page.input_value('#template-select')=='hardwood'
+        assert page.input_value('#template-select')==choices[-1]['id']
         page.evaluate("localStorage.setItem('mm.template','after-hours')")
         page.reload();page.evaluate('window.templateReady')
         assert page.input_value('#template-select')=='hardwood'
@@ -95,6 +95,6 @@ def main():
         comparison.screenshot(path=str(DESIGN/'template-comparison.png'),full_page=True)
         (OUT/'validation.json').write_text(json.dumps({'browser_errors':errors,'templates':audits},indent=2),encoding='utf-8')
         browser.close()
-    print('All four templates: PNG/JPG/GTZIP exports, logo coordinates, editable text, backplates, long names and selection checks passed.')
+    print('All templates: PNG/JPG/GTZIP exports, logo coordinates, editable text, backplates, long names and selection checks passed.')
 
 if __name__=='__main__':main()
