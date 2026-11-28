@@ -9,12 +9,12 @@ The product is designed for multiple sports. Basketball is the first template an
 - School and team library with names, logos, and colors.
 - Weekly game entry, spreadsheet paste/import, and saved schedules.
 - Basketball template with complete preview, readable long names, and safe logo placement.
-- Per-game details and batch PNG/JPG plus editable GT exports.
+- Per-game details and batch PNG/JPG plus editable GT and layered PSD exports.
 - Preflight review of missing logos, ambiguous school matches, and conflicting filenames.
 
 ## Current proof
 
-The local preview offers Classic, Baseline, Fastbreak, Hardwood, Pulse, Alloy, Orbit, Rivalry, Courtline, and Spotlight, demonstrating different backplates, data placement, colors, logos, and both output formats. Template switching preserves the current matchup. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
+The local preview offers Classic, Baseline, Fastbreak, Hardwood, Pulse, Alloy, Orbit, Rivalry, Courtline, and Spotlight, demonstrating different backplates, data placement, colors, logos, and PNG/JPG, GTZIP, and layered PSD output. Template switching preserves the current matchup. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
 
 ## Design direction
 

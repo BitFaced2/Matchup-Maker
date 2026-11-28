@@ -1,6 +1,6 @@
 # Matchup Maker
 
-Sports graphics for Total Media Sports. Choose a matchup template and produce a finished thumbnail image and an editable vMix GT title from the same game details.
+Sports graphics for Total Media Sports. Choose a matchup template and produce a finished thumbnail image, an editable vMix GT title, or a layered Photoshop document from the same game details.
 
 ![Basketball template comparison](design/template-comparison.png)
 
@@ -25,7 +25,13 @@ Choose a template from the dropdown in the left panel. A small preview underneat
 
 Run `python -m pip install -r requirements.txt`, then `python launch.py`. The local preview opens in your browser. Python 3.10 or newer is required. The Windows desktop shortcut uses `pythonw.exe` to open it without a console window. Run `powershell -ExecutionPolicy Bypass -File tools/create-shortcut.ps1` to create it on another Windows workstation.
 
-Select each school, change names/colors/logos/details, then export PNG, JPG, or vMix title. Turn on **Backplate only** to export the neutral background. Safe-area guides never appear in exports. Sample dates and times are placeholders, not verified fixtures.
+Select each school, change names/colors/logos/details, then export PNG, JPG, GTZIP, or PSD. Turn on **Backplate only** to export the neutral background. Safe-area guides and the preview border never appear in exports. Sample dates and times are placeholders, not verified fixtures.
+
+## Photoshop output
+
+**Export PSD** creates a 1920 × 1080 RGB document with separate named background, team artwork, TMS logo, school logos, and editable text layers. Text uses Arial Bold or Arial Black and preserves the fitted size and alignment from the selected template. Artwork and logos are pixel layers, not vector shapes or smart objects. Team-color artwork remains one combined layer; change team colors in Matchup Maker and export again for the most predictable result. Empty optional text is omitted. **Backplate only** exports a single-layer PSD.
+
+The file includes a composite matching the image export and cached pixels for each text layer. Photoshop may offer to update text layers when opening a generated PSD. Native text rendering can differ slightly from the browser, and replacement text may need resizing to fit. PSD export runs locally in the browser using the bundled [ag-psd library](https://github.com/Agamnentzar/ag-psd); Photoshop and Node.js are not required to create an export.
 
 ## vMix output
 
@@ -39,6 +45,8 @@ In vMix, use Add Input → Title → Browse to open the `.gtzip`. Check both log
 
 - `web/template.js`: shared layout and original canvas backplate geometry.
 - `web/app.js`: template preview and exports.
+- `web/psd-export.js`: Photoshop layer and editable type construction.
+- `web/vendor/`: pinned PSD browser library and dependency licenses.
 - `web/assets/`: TMS branding and available school logos.
 - `web/catalog.js`: school catalog and branding asset reference.
 - `gt_export.py`: editable GT archive construction.
@@ -55,3 +63,7 @@ School and TMS logos are included at TMS's request for its production workflow. 
 ## Development
 
 `python -m unittest discover -s tests` runs GT export checks. With the local server running and development dependencies installed, `python tools/review_templates.py` exercises all ten templates in PNG/JPG/GTZIP, checks text and logo placement, and builds the comparison sheet. `tools/review_template.py` covers the original layout and school controls. Planned work and remaining acceptance checks are tracked in `docs/build-plan.md`.
+
+`python tools/review_psd.py` validates PSD downloads for all templates, independent merged-image decoding, native type data, layer order, guides, backplates, long names, and missing logos. With Photoshop installed, run `tools/review_photoshop.jsx` via `DoJavaScriptFile` to open those files, regenerate their text, verify layer order, and write comparison PNGs under `exports/psd`. It closes only its own test documents and restores Photoshop's dialog/unit settings. Then run `python tools/review_psd.py --compare-photoshop` to compare the regenerated images.
+
+The browser bundle is committed for offline workstation use. To reproduce it, run `npm ci --ignore-scripts` and `npm run vendor:psd`. Versions are pinned in `package-lock.json`; bundled dependency licenses are preserved in `web/vendor/`.

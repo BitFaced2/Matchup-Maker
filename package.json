@@ -1,0 +1,10 @@
+{
+  "name": "matchup-maker",
+  "private": true,
+  "scripts": {
+    "vendor:psd": "node tools/vendor-psd.cjs"
+  },
+  "dependencies": {
+    "ag-psd": "34.2.3"
+  }
+}

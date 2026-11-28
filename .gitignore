@@ -7,3 +7,4 @@ exports/
 runtime/
 .env
 *.log
+node_modules/

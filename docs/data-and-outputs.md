@@ -14,6 +14,8 @@ Backplates contain neutral artwork only. Team panels and accents are generated f
 
 PNG/JPG are flattened opaque images. GT titles contain native TextBlocks plus independent image resources. Color panels are bitmap layers in the first proof; app-side color changes regenerate them. Native vMix color controls and title animation are not implemented.
 
+PSD export uses the same scene with named pixel layers for the background, combined team artwork, and individual logos, plus native editable point-text layers. Text positions convert the browser's top baseline to Photoshop's alphabetic baseline; 900-weight Arial maps to Arial Black and 700-weight Arial to Arial Bold. The document uses RGB, 8 bits per channel, 1920 × 1080 pixels, and 72 PPI so pixel and point text sizes agree. Cached text pixels and the merged image retain the preview appearance; native Photoshop type may rasterize slightly differently. Empty text is omitted. Backplate-only PSDs contain one background layer. The preview border and safe-area guides are excluded.
+
 ## Naming and portability
 
 Proof exports include template ID, date label, competition, and both schools. Production exports will add stable game IDs and level to avoid collisions, and prompt before replacing an existing file. Bundled assets use relative paths. Machine settings, credentials, caches, and local exports stay out of version control.
