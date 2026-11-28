@@ -1,4 +1,4 @@
-window.SCHOOL_CATALOG=[
+window.SCHOOL_CATALOG = [
   {
     "id": "adena",
     "name": "Adena",
@@ -156,9 +156,9 @@ window.SCHOOL_CATALOG=[
   {
     "id": "coal_grove__dawson-bryant_",
     "name": "Coal Grove (Dawson-Bryant)",
-    "primary_color": "#000000",
-    "secondary_color": "#EE2827",
-    "logo": null
+    "primary_color": "#C8102E",
+    "secondary_color": "#000000",
+    "logo": "assets/schools/Coal_Grove_Dawson_Bryant.png"
   },
   {
     "id": "fairland",
@@ -380,37 +380,37 @@ window.SCHOOL_CATALOG=[
   {
     "id": "bloom-carroll",
     "name": "Bloom-Carroll",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#3C096C",
+    "secondary_color": "#FDB927",
+    "logo": "assets/schools/Bloom-Carroll.png"
   },
   {
     "id": "circleville",
     "name": "Circleville",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#C8102E",
+    "secondary_color": "#000000",
+    "logo": "assets/schools/Circleville.png"
   },
   {
     "id": "fairfield_union",
     "name": "Fairfield Union",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#EB2529",
+    "secondary_color": "#08090B",
+    "logo": "assets/schools/Fairfield_Union.svg"
   },
   {
     "id": "hamilton_township",
     "name": "Hamilton Township",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#004B36",
+    "secondary_color": "#F6C84B",
+    "logo": "assets/schools/Hamilton_Township.png"
   },
   {
     "id": "liberty_union",
     "name": "Liberty Union",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#D81F26",
+    "secondary_color": "#000000",
+    "logo": "assets/schools/Liberty_Union.png"
   },
   {
     "id": "logan_elm",
@@ -422,65 +422,65 @@ window.SCHOOL_CATALOG=[
   {
     "id": "berne_union",
     "name": "Berne Union",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#6D142D",
+    "secondary_color": "#E5B72C",
+    "logo": "assets/schools/Berne_Union.png"
   },
   {
     "id": "bishop_rosecrans",
     "name": "Bishop Rosecrans",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#E50000",
+    "secondary_color": "#000000",
+    "logo": "assets/schools/Bishop_Rosecrans.png"
   },
   {
     "id": "fairfield_christian",
     "name": "Fairfield Christian",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#102A43",
+    "secondary_color": "#C8202F",
+    "logo": "assets/schools/Fairfield_Christian.png"
   },
   {
     "id": "fisher_catholic",
     "name": "Fisher Catholic",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#006B38",
+    "secondary_color": "#FFFFFF",
+    "logo": "assets/schools/Fisher_Catholic.png"
   },
   {
     "id": "grove_city_christian",
     "name": "Grove City Christian",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#145FAD",
+    "secondary_color": "#181A1C",
+    "logo": "assets/schools/Grove_City_Christian.png"
   },
   {
     "id": "harvest_preparatory",
     "name": "Harvest Preparatory",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#59171C",
+    "secondary_color": "#C9C9C9",
+    "logo": "assets/schools/Harvest_Preparatory.png"
   },
   {
     "id": "corning_miller",
     "name": "Corning Miller",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#512D83",
+    "secondary_color": "#FFFFFF",
+    "logo": "assets/schools/Corning_Miller.png"
   },
   {
     "id": "millersport",
     "name": "Millersport",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#35205C",
+    "secondary_color": "#E6B52C",
+    "logo": "assets/schools/Millersport.png"
   },
   {
     "id": "wellington_school",
     "name": "Wellington School",
-    "primary_color": "#315977",
-    "secondary_color": "#ffffff",
-    "logo": null
+    "primary_color": "#04133F",
+    "secondary_color": "#FFFFFF",
+    "logo": "assets/schools/Wellington_School.svg"
   },
   {
     "id": "eastern_brown",
