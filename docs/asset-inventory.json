@@ -1,0 +1,23 @@
+{
+  "schools": 73,
+  "logos": 58,
+  "missing_logos": [
+    "Coal Grove (Dawson-Bryant)",
+    "Bloom-Carroll",
+    "Circleville",
+    "Fairfield Union",
+    "Hamilton Township",
+    "Liberty Union",
+    "Berne Union",
+    "Bishop Rosecrans",
+    "Fairfield Christian",
+    "Fisher Catholic",
+    "Grove City Christian",
+    "Harvest Preparatory",
+    "Corning Miller",
+    "Millersport",
+    "Wellington School"
+  ],
+  "source": "Existing TMS Matchup Generator school library; copied, not modified.",
+  "authorization": "User requested inclusion of all available logos in the public repository."
+}

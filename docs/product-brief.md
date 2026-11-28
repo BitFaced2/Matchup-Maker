@@ -1,0 +1,21 @@
+# Matchup Maker product brief
+
+Matchup Maker helps TMS staff produce consistent graphics for roughly 20 covered games per week. Staff choose games and a template, review finished previews, and export thumbnail images and editable vMix titles from the same data.
+
+The product is designed for multiple sports. Basketball is the first template and first production workflow. Shared school identities must be separate from sport, boys/girls category, level, season, records, and venue.
+
+## First release
+
+- School and team library with names, logos, and colors.
+- Weekly game entry, spreadsheet paste/import, and saved schedules.
+- Basketball template with complete preview, readable long names, and safe logo placement.
+- Per-game details and batch PNG/JPG plus editable GT exports.
+- Preflight review of missing logos, ambiguous school matches, and conflicting filenames.
+
+## Current proof
+
+The local template preview demonstrates the backplate, data placement, colors, logos, and both output formats. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
+
+## Design direction
+
+Neutral charcoal arena and hardwood; two large school marks; high-contrast school names; restrained team-color accents; TMS branding. The background contains no baked-in teams or event data. Keep detail light enough to read at thumbnail size. Dates/times may be omitted or customized. Optional venue/event text can be blank.
