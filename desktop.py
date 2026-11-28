@@ -11,7 +11,7 @@ import threading
 
 from launch import Handler, ROOT
 
-VERSION = '0.1.4'
+VERSION = '0.1.5'
 APP_DATA = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Matchup Maker'
 
 
