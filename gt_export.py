@@ -1,6 +1,7 @@
 """Create editable GT titles from the same scene used by the canvas preview."""
 import base64
 import io
+import math
 import re
 import uuid
 import zipfile
@@ -37,8 +38,20 @@ def build_gtzip(payload):
         if item['type'] == 'image':
             raw = png_data(item['data'])
             im = Image.open(io.BytesIO(raw)).convert('RGBA')
-            # Logos keep a consistent square replacement area in vMix.
-            box = {'visitor_logo': (342, 316, 618, 592), 'home_logo': (1302, 316, 1578, 592)}.get(name)
+            # Each template supplies its logo/replacement area. Keep the original
+            # Hardwood defaults for clients created before template selection.
+            box = item.get('box')
+            if box is not None:
+                if (not isinstance(box, (list, tuple)) or len(box) != 4
+                        or any(type(n) not in (int, float) or not math.isfinite(n) for n in box)
+                        or not 0 <= box[0] < box[2] <= 1920
+                        or not 0 <= box[1] < box[3] <= 1080):
+                    raise ValueError('Invalid image replacement area')
+                box = tuple(round(n) for n in box)
+                if box[0] == box[2] or box[1] == box[3]:
+                    raise ValueError('Empty image replacement area')
+            else:
+                box = {'visitor_logo': (342, 316, 618, 592), 'home_logo': (1302, 316, 1578, 592)}.get(name)
             box = box or im.getbbox()
             if not box:
                 doc.remove(layer)

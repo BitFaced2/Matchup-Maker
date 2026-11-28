@@ -42,4 +42,17 @@ class ExportTests(unittest.TestCase):
         p=self.payload();p['layers'][0]['data']='data:image/png;base64,invalid'
         with self.assertRaises(ValueError):build_gtzip(p)
 
+    def test_template_specific_logo_area(self):
+        p=self.payload();p['layers'][0]['box']=[1541,277,1761,497]
+        with zipfile.ZipFile(io.BytesIO(build_gtzip(p))) as z:
+            rect=ET.fromstring(z.read('document.xml')).find('.//Rectangle')
+            self.assertEqual(rect.attrib['Dimensions'],'220,220,0')
+            self.assertEqual(rect.attrib['Location'],'1541,277,0')
+
+    def test_invalid_logo_areas_rejected(self):
+        for box in [[0,0,1921,100],[-1,0,100,100],[100,100,50,50],[0,0,float('nan'),100],[10,10,10.1,10.1]]:
+            with self.subTest(box=box):
+                p=self.payload();p['layers'][0]['box']=box
+                with self.assertRaises(ValueError):build_gtzip(p)
+
 if __name__=='__main__':unittest.main()

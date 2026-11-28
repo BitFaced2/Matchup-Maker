@@ -14,8 +14,8 @@ The product is designed for multiple sports. Basketball is the first template an
 
 ## Current proof
 
-The local template preview demonstrates the backplate, data placement, colors, logos, and both output formats. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
+The local preview offers Classic, Baseline, Fastbreak, and After Hours, demonstrating different backplates, data placement, colors, logos, and both output formats. Template switching preserves the current matchup. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
 
 ## Design direction
 
-Neutral charcoal arena and hardwood; two large school marks; high-contrast school names; restrained team-color accents; TMS branding. The background contains no baked-in teams or event data. Keep detail light enough to read at thumbnail size. Dates/times may be omitted or customized. Optional venue/event text can be blank.
+Offer distinct visual compositions: a classic two-panel design, a light editorial layout, an angular broadcast layout, and a dark arena design. Use large school marks, high-contrast school names, team-color accents, and TMS branding. Backplates contain no baked-in teams or event data. Keep detail light enough to read at thumbnail size. Dates/times may be omitted or customized. Optional venue/event text can be blank.
