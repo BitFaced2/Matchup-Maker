@@ -505,10 +505,10 @@ window.SCHOOL_CATALOG = [
   },
   {
     "id": "ashland",
-    "name": "Ashland",
-    "primary_color": "#ff6200",
-    "secondary_color": "#ffffff",
-    "logo": "assets/schools/Ashland.png"
+    "name": "Ashland Blazer",
+    "primary_color": "#5C0525",
+    "secondary_color": "#FFFFFF",
+    "logo": "assets/schools/Ashland_Blazer.png"
   }
 ];
 window.LOCAL_BRAND="assets/tms.png";

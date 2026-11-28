@@ -1,5 +1,5 @@
 {
-  "scope": "15 previously missing school logos; existing supplied logos unchanged.",
+  "scope": "15 previously missing school logos plus the corrected Ashland Blazer identity and official school logo.",
   "artwork_note": "Artwork copied as obtained; Fairfield Union SVG extracted intact. No AI-redrawn logos. Rights remain with the respective owners.",
   "wellington_rebrand": "https://www.wellington.org/about/news/news-details/~board/blogs/post/introducing-the-new-wellington-athletics-brand",
   "schools": [
@@ -197,6 +197,19 @@
       "color_note": "Practical template accents based on the sourced school artwork; not asserted as official brand-standard hex values.",
       "notes": "Official current white W school seal used as a clean fallback. New 2026 Jaguar head found on the school rebrand announcement only as a white-background JPG; not substituted with an old Jaguar or an AI redraw.",
       "sha256": "c9e7b0c5ae8ac33cb5ee5f511f99e4c9443dac2c3156bfc86afbbc0d4af2a752"
+    },
+    {
+      "school_id": "ashland",
+      "file": "assets/schools/Ashland_Blazer.png",
+      "source_page": "https://blazer.ashland.kyschools.us/",
+      "asset_url": "https://cmsv2-assets.apptegy.net/uploads/30971/logo/33785/AHS_Logo.png",
+      "school_verification": "https://khsaa.org/school-directory/?school_id=216",
+      "retrieved": "2026-11-28",
+      "primary_color": "#5C0525",
+      "secondary_color": "#FFFFFF",
+      "color_note": "Maroon and white verified by KHSAA; maroon hex sampled from official school artwork, not asserted as a brand-standard value.",
+      "notes": "User confirmed Ashland means Paul G. Blazer High School in Ashland, Kentucky. Replaces incorrect Ohio Arrows entry. Boys: Tomcats; girls: Kittens. Official transparent A logo copied unchanged, including white interior and outline.",
+      "sha256": "0a08431fb59bf198b62791a66fc22b5e19c4b92ee7b345b350ac4aef7de888c9"
     }
   ]
 }
