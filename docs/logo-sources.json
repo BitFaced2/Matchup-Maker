@@ -1,6 +1,6 @@
 {
   "scope": "15 previously missing school logos plus the corrected Ashland Blazer identity and official school logo.",
-  "artwork_note": "Artwork copied as obtained; Fairfield Union SVG extracted intact. No AI-redrawn logos. Rights remain with the respective owners.",
+  "artwork_note": "Sourced artwork copied as obtained; Fairfield Union SVG extracted intact. The user-requested Jackson red recolor is documented separately below. Rights remain with the respective owners.",
   "wellington_rebrand": "https://www.wellington.org/about/news/news-details/~board/blogs/post/introducing-the-new-wellington-athletics-brand",
   "schools": [
     {
@@ -211,5 +211,15 @@
       "notes": "User confirmed Ashland means Paul G. Blazer High School in Ashland, Kentucky. Replaces incorrect Ohio Arrows entry. Boys: Tomcats; girls: Kittens. Official transparent A logo copied unchanged, including white interior and outline.",
       "sha256": "0a08431fb59bf198b62791a66fc22b5e19c4b92ee7b345b350ac4aef7de888c9"
     }
-  ]
+  ],
+  "jackson_alternate": {
+    "file": "assets/schools/Jackson_Red.png",
+    "source": "assets/schools/Jackson.png",
+    "method": "Built-in image_gen recolor requested by TMS, 2026-11-28; derived alternate, not an official supplied color asset. Original white logo retained.",
+    "templates": [
+      "baseline",
+      "courtline"
+    ],
+    "prompt": "Recolor the existing white Jackson mark to school red #CF2129 on transparency; preserve letterform, dot, proportions and silhouette; no new elements or shadows."
+  }
 }

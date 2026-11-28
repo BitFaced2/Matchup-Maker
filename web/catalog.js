@@ -221,7 +221,8 @@ window.SCHOOL_CATALOG = [
     "name": "Jackson",
     "primary_color": "#CF2129",
     "secondary_color": "#FFFFFF",
-    "logo": "assets/schools/Jackson.png"
+    "logo": "assets/schools/Jackson.png",
+    "logo_light": "assets/schools/Jackson_Red.png"
   },
   {
     "id": "mcclain",
