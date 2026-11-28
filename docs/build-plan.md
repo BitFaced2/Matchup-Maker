@@ -14,7 +14,7 @@ Export selected games or a full week in both formats. Add readiness checks, prog
 
 ## 4. Desktop release
 
-Package the app so TMS staff do not need Python or command-line setup. Add an installer, desktop shortcut, versioned templates, backups, and migration checks. The current shortcut launches the development preview only.
+Version 0.1.0 packages the app for Windows x64 with a native WebView2 window, bundled Python/assets, per-user installer, portable distribution, desktop/Start-menu shortcuts, native Save As dialogs, and persistent template selection. The application closes its server when the window closes and focuses an existing instance on repeat launch. Build dependencies and version metadata are committed. Signing, automatic updates, persistent matchup data, and data migration remain future work.
 
 ## 5. More sports
 

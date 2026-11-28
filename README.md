@@ -4,9 +4,17 @@ Sports graphics for Total Media Sports. Choose a matchup template and produce a 
 
 ![Basketball template comparison](design/template-comparison.png)
 
-## Current milestone
+## Windows app
 
-Ten basketball templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. A browser-based local preview lets staff try the designs before the desktop shell and weekly schedule interface are built.
+Run the **Matchup Maker Setup** installer, then open **Matchup Maker** from the desktop or Start menu. It runs in its own window, with no browser tab or console. Python, Node.js, the ten templates, TMS branding, and all available school logos are bundled. Windows 10/11 x64 and the Microsoft Edge WebView2 Runtime are required; the installer checks for the runtime before proceeding. No sign-in or network connection is needed once installed.
+
+The portable ZIP is an alternative: extract the entire folder and run `Matchup Maker.exe`. Keep `_internal` beside the executable. The installer uses `%LOCALAPPDATA%\Programs\Matchup Maker` and does not need administrator access. The unsigned development build is not a Microsoft-signed Store app.
+
+Exports use Windows Save As dialogs. The selected template is remembered under `%LOCALAPPDATA%\Matchup Maker\preferences.json`; game details are not yet persisted. Closing the window stops its local server. Opening a second copy brings the existing window forward. Uninstalling through Windows removes the application; preferences and exported files are retained.
+
+## Templates
+
+Ten basketball templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. The desktop app and browser development preview share the same scene and export code. Weekly schedule and batch production features are future milestones.
 
 | Template | Design |
 | --- | --- |
@@ -23,7 +31,7 @@ Ten basketball templates include original backplates, independently generated te
 
 Choose a template from the dropdown in the left panel. A small preview underneath shows your current matchup in the selected design. Switching templates keeps the entered game details and logos. The selected template is remembered between sessions; game details are not yet persisted. Export filenames include the template name.
 
-Run `python -m pip install -r requirements.txt`, then `python launch.py`. The local preview opens in your browser. Python 3.10 or newer is required. The Windows desktop shortcut uses `pythonw.exe` to open it without a console window. Run `powershell -ExecutionPolicy Bypass -File tools/create-shortcut.ps1` to create it on another Windows workstation.
+For the browser development preview, run `python -m pip install -r requirements.txt`, then `python launch.py`. Python 3.10 or newer is required only for development. `tools/create-shortcut.ps1` points the desktop shortcut to the installed app, or to the packaged build if the app is not installed.
 
 Select each school, change names/colors/logos/details, then export PNG, JPG, GTZIP, or PSD. Turn on **Backplate only** to export the neutral background. Safe-area guides and the preview border never appear in exports. Sample dates and times are placeholders, not verified fixtures.
 
@@ -50,11 +58,13 @@ In vMix, use Add Input → Title → Browse to open the `.gtzip`. Check both log
 - `web/assets/`: TMS branding and available school logos.
 - `web/catalog.js`: school catalog and branding asset reference.
 - `gt_export.py`: editable GT archive construction.
+- `desktop.py`: native Windows window, application lifecycle, and template preferences.
+- `MatchupMaker.spec` and `packaging/`: Windows executable and per-user installer configuration.
 - `docs/`: product scope, data model, and implementation milestones.
 - `design/`: exported neutral backplate and reference material.
 - `exports/`: local review images and titles, excluded from Git.
 
-The existing Matchup Generator and its data remain unchanged. This is a new project, not a migration or replacement installation yet.
+The existing Matchup Generator and its data remain unchanged. This is a separate application, not a migration of that software.
 
 ## Asset ownership
 
@@ -67,3 +77,7 @@ School and TMS logos are included at TMS's request for its production workflow. 
 `python tools/review_psd.py` validates PSD downloads for all templates, independent merged-image decoding, native type data, layer order, guides, backplates, long names, and missing logos. With Photoshop installed, run `tools/review_photoshop.jsx` via `DoJavaScriptFile` to open those files, regenerate their text, verify layer order, and write comparison PNGs under `exports/psd`. It closes only its own test documents and restores Photoshop's dialog/unit settings. Then run `python tools/review_psd.py --compare-photoshop` to compare the regenerated images.
 
 The browser bundle is committed for offline workstation use. To reproduce it, run `npm ci --ignore-scripts` and `npm run vendor:psd`. Versions are pinned in `package-lock.json`; bundled dependency licenses are preserved in `web/vendor/`.
+
+Build the Windows app with `powershell -ExecutionPolicy Bypass -File tools/build-desktop.ps1`. The script creates an isolated `.venv-desktop`, installs `requirements-desktop-lock.txt`, collects dependency notices, and packages the app with PyInstaller. Pass `-InnoCompiler "path\to\ISCC.exe"` to also compile `packaging/installer.iss`. Output is under `dist/`; it is excluded from Git. The installer was built with Inno Setup 6.7.3. Native window hosting uses [pywebview](https://pywebview.flowrl.com/), [WebView2](https://developer.microsoft.com/microsoft-edge/webview2/), and [PyInstaller](https://pyinstaller.org/). Installer tooling is [Inno Setup](https://jrsoftware.org/).
+
+For packaged-window testing, set `MATCHUP_MAKER_DEBUG_PORT` before launching the executable and connect Playwright over CDP. Reset `Browser.setDownloadBehavior` to `default` before testing native Save As dialogs; Playwright otherwise intercepts those downloads. Do not enable the debugging port for ordinary use. Native testing covered all ten template previews, all four export formats, save cancellation, single-instance behavior, and server shutdown.

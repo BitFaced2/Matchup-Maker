@@ -14,7 +14,7 @@ The product is designed for multiple sports. Basketball is the first template an
 
 ## Current proof
 
-The local preview offers Classic, Baseline, Fastbreak, Hardwood, Pulse, Alloy, Orbit, Rivalry, Courtline, and Spotlight, demonstrating different backplates, data placement, colors, logos, and PNG/JPG, GTZIP, and layered PSD output. Template switching preserves the current matchup. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
+The Windows desktop app offers Classic, Baseline, Fastbreak, Hardwood, Pulse, Alloy, Orbit, Rivalry, Courtline, and Spotlight, demonstrating different backplates, data placement, colors, logos, and PNG/JPG, GTZIP, and layered PSD output. Template switching preserves the current matchup; template selection is remembered across launches. Library editing, persistent schedules, and batch export are future milestones. Animation, live scoring, publishing, and automatic schedule research are outside the first release.
 
 ## Design direction
 

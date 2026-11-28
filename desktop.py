@@ -1,0 +1,99 @@
+"""Windows desktop shell; assets and Python are bundled for end users."""
+import ctypes
+from functools import partial
+from http.server import ThreadingHTTPServer
+import json
+import logging
+import os
+from pathlib import Path
+import re
+import threading
+
+from launch import Handler, ROOT
+
+VERSION = '0.1.0'
+APP_DATA = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Matchup Maker'
+
+
+class Preferences:
+    """Only expose template preferences, never arbitrary filesystem access."""
+    def get_template(self):
+        try:
+            return json.loads((APP_DATA / 'preferences.json').read_text(encoding='utf-8')).get('template', 'classic')
+        except (OSError, ValueError, AttributeError):
+            return 'classic'
+
+    def set_template(self, template):
+        if not isinstance(template, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,63}', template):
+            raise ValueError('Invalid template')
+        with preferences_lock:
+            temporary = APP_DATA / 'preferences.tmp'
+            temporary.write_text(json.dumps({'template': template}), encoding='utf-8')
+            temporary.replace(APP_DATA / 'preferences.json')
+
+
+preferences_lock = threading.Lock()
+
+
+def acquire_instance():
+    """Return a mutex, or focus the existing application and return None."""
+    kernel = ctypes.windll.kernel32
+    kernel.CreateMutexW.restype = ctypes.c_void_p
+    handle = kernel.CreateMutexW(None, False, 'Local\\TMS.MatchupMaker.Desktop')
+    if not handle:
+        raise OSError('Could not create application mutex')
+    if kernel.GetLastError() == 183:
+        user = ctypes.windll.user32
+        user.FindWindowW.restype = ctypes.c_void_p
+        window = user.FindWindowW(None, 'Matchup Maker')
+        if window:
+            user.ShowWindow(ctypes.c_void_p(window), 9)
+            user.SetForegroundWindow(ctypes.c_void_p(window))
+        kernel.CloseHandle(ctypes.c_void_p(handle))
+        return None
+    return handle
+
+
+def main():
+    APP_DATA.mkdir(parents=True, exist_ok=True)
+    logging.basicConfig(filename=str(APP_DATA / 'desktop.log'), level=logging.INFO,
+                        format='%(asctime)s %(levelname)s %(message)s')
+    mutex = acquire_instance()
+    if mutex is None:
+        return
+    server = None
+    try:
+        import webview
+        ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID('TMS.MatchupMaker')
+        # Own the server for the lifetime of this window; never reuse a stale preview.
+        server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(ROOT / 'web')))
+        server.daemon_threads = True
+        thread = threading.Thread(target=server.serve_forever, daemon=True)
+        thread.start()
+        url = f'http://127.0.0.1:{server.server_port}'
+        webview.settings['ALLOW_DOWNLOADS'] = True
+        webview.settings['ALLOW_FILE_URLS'] = False
+        webview.settings['OPEN_DEVTOOLS_IN_DEBUG'] = False
+        # Opt-in local debugging is useful for testing the actual packaged WebView2.
+        debug_port = os.environ.get('MATCHUP_MAKER_DEBUG_PORT')
+        if debug_port:
+            webview.settings['REMOTE_DEBUGGING_PORT'] = int(debug_port)
+        webview.create_window('Matchup Maker', url, js_api=Preferences(), width=1440, height=900,
+                              min_size=(900, 620), maximized=True, background_color='#0b1017')
+        logging.info('Matchup Maker %s started', VERSION)
+        webview.start(gui='edgechromium', private_mode=False, storage_path=str(APP_DATA / 'WebView2'),
+                      icon=str(ROOT / 'packaging' / 'matchup-maker.ico'))
+    except Exception:
+        logging.exception('Desktop startup failed')
+        ctypes.windll.user32.MessageBoxW(None,
+            'Matchup Maker could not start. Please check that Microsoft Edge WebView2 Runtime is installed.\n\n'
+            f'Details: {APP_DATA / "desktop.log"}', 'Matchup Maker', 0x10)
+    finally:
+        if server:
+            server.shutdown()
+            server.server_close()
+        ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(mutex))
+
+
+if __name__ == '__main__':
+    main()

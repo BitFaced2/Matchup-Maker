@@ -7,7 +7,14 @@ for(const template of T.templates){
  const option=document.createElement('option');option.value=template.id;option.textContent=template.name;$('template-select').append(option);
 }
 $('template-select').value=activeTemplate;
-$('template-select').onchange=()=>{activeTemplate=$('template-select').value;try{localStorage.setItem('mm.template',activeTemplate);}catch{}render();};
+$('template-select').onchange=()=>{activeTemplate=$('template-select').value;try{localStorage.setItem('mm.template',activeTemplate);}catch{}if(window.pywebview?.api)window.pywebview.api.set_template(activeTemplate).catch(console.error);render();};
+async function desktopReady(){
+ if(!window.pywebview?.api)return;
+ document.querySelector('.phase').textContent=`Basketball / ${T.templates.length} templates`;
+ try{const saved=await window.pywebview.api.get_template();if(T.templates.some(t=>t.id===saved)){activeTemplate=saved;$('template-select').value=saved;render();}}catch(e){console.error('Could not load template preference',e);}
+}
+window.addEventListener('pywebviewready',desktopReady);
+if(window.pywebview?.api)desktopReady();
 function render(){
  for(const f of fields)state[f]=$(f).value;
  for(const side of ['away','home']){const select=$(side+'School');if(select){const school=(window.SCHOOL_CATALOG||[]).find(s=>s.name.toLowerCase()===state[side+'Name'].toLowerCase());select.value=school?school.id:'';}}
