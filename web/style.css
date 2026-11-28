@@ -3,3 +3,19 @@
 .status:empty{display:none}
 
 .selected-template-preview{border:1px solid #354354;border-radius:6px;overflow:hidden;margin:0 0 28px;background:#0b121b}
+
+/* Desktop: size the preview to both available dimensions, with an independent settings scroll. */
+@media(min-width:751px){
+  body{height:100vh;height:100dvh;overflow:hidden;display:flex;flex-direction:column}
+  header{height:72px;flex:0 0 72px}
+  main{flex:1;min-height:0;grid-template-rows:minmax(0,1fr)}
+  aside{min-height:0;overflow-y:auto;overscroll-behavior-y:contain;scrollbar-gutter:stable;scrollbar-color:#52677c #111923}
+  .workspace{min-height:0;display:flex;flex-direction:column;gap:14px;padding:22px 28px}
+  .preview-heading{flex:none;margin:0}
+  .preview-stage{flex:1;min-height:0;min-width:0;container-type:size;display:grid;place-items:center;margin:4px}
+  .preview-wrap{width:min(100%,calc((100cqh - 4px)*16/9 + 4px));flex:none}
+  .view-options{flex:none;flex-wrap:wrap;gap:12px 20px;margin:0}
+  .exports{flex:none;display:flex;padding:14px 0 0}
+  .export-buttons{margin-top:0}
+  .status{flex:none;margin:0;max-height:80px;overflow-y:auto;overflow-wrap:anywhere}
+}
