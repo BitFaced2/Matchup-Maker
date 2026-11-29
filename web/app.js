@@ -5,6 +5,8 @@ const state={awayLogo:null,homeLogo:null,brand:null};let current=[];
 const lightLogoVariants=new WeakMap();
 // Optical framing follows the library image through swaps, never a typed school name.
 const logoPlacements=new WeakMap();
+const logoIdentities=new WeakMap();
+const layoutEditor=MatchupLayout.create({onChange:paintLayout});
 const lightLogoTemplates=new Set(['baseline','courtline']);
 let activeTemplate='classic';
 try{let saved=localStorage.getItem('mm.template');if(saved==='after-hours')saved='hardwood';if(T.templates.some(t=>t.id===saved))activeTemplate=saved;}catch{}
@@ -16,7 +18,7 @@ $('template-select').onchange=()=>{activeTemplate=$('template-select').value;try
 async function desktopReady(){
  if(!window.pywebview?.api)return;
  document.querySelector('.phase').textContent=`Basketball / ${T.templates.length} templates`;
- try{const saved=await window.pywebview.api.get_template();if(T.templates.some(t=>t.id===saved)){activeTemplate=saved;$('template-select').value=saved;render();}}catch(e){console.error('Could not load template preference',e);}
+ try{layoutEditor.load(await window.pywebview.api.get_layout());const saved=await window.pywebview.api.get_template();if(T.templates.some(t=>t.id===saved)){activeTemplate=saved;$('template-select').value=saved;render();}}catch(e){console.error('Could not load preferences',e);}
 }
 window.addEventListener('pywebviewready',desktopReady);
 if(window.pywebview?.api)desktopReady();
@@ -29,14 +31,21 @@ function render(){
  if(lightLogoTemplates.has(activeTemplate)){
   for(const side of ['away','home']){const logo=state[side+'Logo'];if(logo&&lightLogoVariants.has(logo))sceneState[side+'Logo']=lightLogoVariants.get(logo);}
  }
- current=T.scene(sceneState,activeTemplate);
+ const layers=T.scene(sceneState,activeTemplate);
+ layoutEditor.setScene(layers,activeTemplate,{away:logoIdentities.get(state.awayLogo)||'none',home:logoIdentities.get(state.homeLogo)||'none'});
  $('template-name').textContent=T.templates.find(t=>t.id===activeTemplate).name.toUpperCase();
+ paintLayout();
+}
+function paintLayout(){
+ current=layoutEditor.apply();
  const image=T.draw(T.canvas(),current);$('template-thumbnail').getContext('2d').drawImage(image,0,0,320,180);
  T.draw($('preview'),current,{plate:$('backplate').checked,guides:$('guides').checked});
+ layoutEditor.draw();
 }
 async function loadImage(url){const im=new Image();im.src=url;await im.decode();return im;}
 async function loadSchoolLogo(school){
  const logo=school.logo?await loadImage(school.logo):null;
+ if(logo)logoIdentities.set(logo,school.id);
  if(logo&&school.logo_placement)logoPlacements.set(logo,school.logo_placement);
  if(logo&&school.id==='jackson'&&school.logo_light){lightLogoVariants.set(logo,await loadImage(school.logo_light));}
  return logo;
@@ -49,7 +58,7 @@ for(const side of ['away','home']){
  select.onchange=async()=>{const school=(window.SCHOOL_CATALOG||[]).find(s=>s.id===select.value);if(!school)return;try{const logo=await loadSchoolLogo(school);state[side+'Logo']=logo;$(side+'Name').value=school.name;$(side+'Color').value=school.primary_color;render();$('status').textContent=school.logo?'School loaded. Edit the game details before exporting.':school.name+' has no saved logo. Upload one or use the initials preview.';}catch(e){$('status').textContent='Logo could not be loaded: '+e.message;}};
 }
 for(const f of fields)$(f).addEventListener('input',render);for(const f of ['guides','backplate','logo-backdrops'])$(f).addEventListener('change',render);
-for(const side of ['away','home'])$(side+'Logo').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);try{state[side+'Logo']=await loadImage(url);render();}catch{$('status').textContent='That image could not be read. Use PNG, JPG, or WebP.';}finally{URL.revokeObjectURL(url);}});
+for(const side of ['away','home'])$(side+'Logo').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;const url=URL.createObjectURL(file);try{state[side+'Logo']=await loadImage(url);logoIdentities.set(state[side+'Logo'],'upload:'+file.name+':'+file.size+':'+file.lastModified);render();}catch{$('status').textContent='That image could not be read. Use PNG, JPG, or WebP.';}finally{URL.revokeObjectURL(url);}});
 $('swap').onclick=()=>{[state.awayLogo,state.homeLogo]=[state.homeLogo,state.awayLogo];for(const suffix of ['Name','Color'])[$('away'+suffix).value,$('home'+suffix).value]=[$('home'+suffix).value,$('away'+suffix).value];render();};
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'game';
 function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);}

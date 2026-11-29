@@ -85,3 +85,15 @@ For packaged-window testing, set `MATCHUP_MAKER_DEBUG_PORT` before launching the
 Jackson uses a derived red logo on Baseline and Courtline and its supplied white logo on other templates. This automatic alternate applies only to the Jackson library logo; uploaded logos remain unchanged. The recoloring source and method are recorded in `docs/logo-sources.json`.
 
 Hardwood supports per-school optical logo framing through catalog logo_placement metadata. Montgomery County centers its M while letting its feather extend beyond the ring. Placement follows the library logo when teams are swapped; uploaded logos use normal framing. PNG, JPG, GTZIP and PSD retain the complete artwork bounds.
+
+## Fine-tuning the layout
+
+Turn on **Adjust layout** beneath the preview. Click and drag any text, the TMS logo, or a team logo. Dashed outlines show the movement areas; the selected element has a gold outline. Text remains inside its panel, and each logo has a separate area between surrounding panels. The court, rings, panels and decorative artwork stay fixed.
+
+Use the element dropdown in the left settings panel to select small items. Horizontal and vertical offsets are measured in the original 1920 x 1080 canvas pixels. With the preview focused, arrow keys nudge one pixel and Shift + arrow nudges ten. Reset element restores the selected item; Reset template clears all adjustments for that template. Escape exits adjustment mode.
+
+Text and TMS adjustments are saved per template. School-logo adjustments are saved per school and template and follow the school when teams swap sides. Switching schools does not transfer one school's correction to another. Both instances share a correction if the same school is selected on both sides. Original library optical framing (such as Montgomery County) is the reset position. Uploads have separate adjustment identities; uploaded files themselves are not saved across sessions.
+
+The desktop app stores offsets in its local application-data layouts.json, independently of its local server port. Browser development uses localStorage. Text changes automatically clamp existing offsets to the new text bounds. All four export formats use the adjusted layers; editor outlines never export. Backplate-only mode disables the layout overlay.
+
+Run `python tools/review_layout.py` against the development server to check scaled mouse dragging, keyboard nudges, all ten templates' boundaries, reload persistence, swaps, resets and adjusted PNG/JPG/GTZIP/PSD outputs.

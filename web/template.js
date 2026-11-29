@@ -40,10 +40,11 @@ window.MatchupTemplate = (() => {
     }
     // Optional contrast backdrops never alter original logo pixels.
     for(const [x,img] of [[480,awayLogo],[1440,homeLogo]]){c.fillStyle=logoBackground(img,logoBackdrops);c.beginPath();c.arc(x,454,174,0,Math.PI*2);c.fill();c.strokeStyle='#ffffff24';c.lineWidth=12;c.stroke();}
+    line(c,254,63,254,153,'#a9b9c33b',2);
     c.fillStyle='#101a26';c.beginPath();c.arc(960,469,65,0,Math.PI*2);c.fill();c.strokeStyle='#d6ab6a';c.lineWidth=2;c.stroke();
   }
   function logoLayer(img,x){let a=canvas(),c=a.getContext('2d');if(img){const scale=Math.min(276/img.width,276/img.height);c.drawImage(img,x-img.width*scale/2,454-img.height*scale/2,img.width*scale,img.height*scale);}return a;}
-  function brandLayer(img){let a=canvas(),c=a.getContext('2d');if(img){const s=Math.min(156/img.width,112/img.height);c.drawImage(img,64+(156-img.width*s)/2,52+(112-img.height*s)/2,img.width*s,img.height*s);}else{c.fillStyle='#e6b678';c.font='900 58px Arial';c.fillText('MM',70,124);}line(c,254,63,254,153,'#a9b9c33b',2);return a;}
+  function brandLayer(img){let a=canvas(),c=a.getContext('2d');if(img){const s=Math.min(156/img.width,112/img.height);c.drawImage(img,64+(156-img.width*s)/2,52+(112-img.height*s)/2,img.width*s,img.height*s);}else{c.fillStyle='#e6b678';c.font='900 58px Arial';c.fillText('MM',70,124);}return a;}
   const probe=canvas().getContext('2d');
   function text(name,value,x,y,w,size,color='#f6f7f4',align='center',weight=700,font='Arial'){
     value=String(value||'').trim();probe.font=`${weight} ${size}px ${font}`;
@@ -60,7 +61,7 @@ window.MatchupTemplate = (() => {
   // Stacked titles already name the sport; keep only the competition qualifier above it.
   const competitionLabel=value=>String(value||'').trim().replace(/\s+BASKETBALL$/i,'');
   function classicScene(s){let bg=canvas();backplate(bg.getContext('2d'));let p=canvas();panels(p.getContext('2d'),s.awayColor,s.homeColor,s.awayLogo,s.homeLogo,s.logoBackdrops);
-    const layers=[{type:'image',name:'backplate',canvas:bg},{type:'image',name:'team_panels',canvas:p},{type:'image',name:'brand_logo',canvas:brandLayer(s.brand)},
+    const layers=[{type:'image',name:'backplate',canvas:bg},{type:'image',name:'team_panels',canvas:p},{type:'image',name:'brand_logo',canvas:brandLayer(s.brand),box:[64,52,220,164]},
       {type:'image',name:'visitor_logo',canvas:logoLayer(s.awayLogo,480),box:[342,316,618,592]},{type:'image',name:'home_logo',canvas:logoLayer(s.homeLogo,1440),box:[1302,316,1578,592]},
       text('sport_heading','BASKETBALL',300,67,800,70,'#f6f7f4','left',900),text('brand_caption',s.brand?'TOTAL MEDIA SPORTS':'MATCHUP MAKER',304,146,750,22,'#b3c4d4','left'),
       text('competition',s.category,1220,91,636,28,'#e8bc80','right'),text('versus','VS',895,438,130,48,'#edc48d'),
@@ -218,7 +219,7 @@ window.MatchupTemplate = (() => {
     probe.font=`${venueText.weight} ${venueText.size}px ${venueText.font}`;
     const venueWidth=Math.max(360,Math.min(1500,Math.ceil(probe.measureText(venueText.value).width)+112));
     const venueLeft=960-venueWidth/2;
-    venueText.x=venueLeft+24;venueText.w=venueWidth-48;
+    venueText.x=venueLeft+24;venueText.w=venueWidth-48;venueText.moveRegion=[venueLeft+18,972,venueLeft+venueWidth-18,1016];
     const accents=imageLayer('team_panels',c=>{
       const header=c.createLinearGradient(64,54,1856,240);header.addColorStop(0,'#162c37');header.addColorStop(1,'#07121c');
       c.save();c.shadowColor='#07121c90';c.shadowBlur=24;c.shadowOffsetY=10;

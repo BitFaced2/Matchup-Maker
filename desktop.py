@@ -4,6 +4,7 @@ from functools import partial
 from http.server import ThreadingHTTPServer
 import json
 import logging
+import math
 import os
 from pathlib import Path
 import re
@@ -11,12 +12,37 @@ import threading
 
 from launch import Handler, ROOT
 
-VERSION = '0.1.10'
+VERSION = '0.1.11'
 APP_DATA = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Matchup Maker'
 
 
 class Preferences:
-    """Only expose template preferences, never arbitrary filesystem access."""
+    """Expose bounded template/layout preferences, never arbitrary filesystem access."""
+    @staticmethod
+    def validate_layout(layout):
+        if not isinstance(layout, dict) or len(layout) > 2000:
+            raise ValueError('Invalid layout')
+        for key, offset in layout.items():
+            if not isinstance(key, str) or not 1 <= len(key) < 240 or not isinstance(offset, list) or len(offset) != 2:
+                raise ValueError('Invalid layout entry')
+            for value, limit in zip(offset, (1920, 1080)):
+                if isinstance(value, bool) or not isinstance(value, (int, float)) or not math.isfinite(value) or abs(value) > limit:
+                    raise ValueError('Invalid layout offset')
+        return layout
+
+    def get_layout(self):
+        try:
+            return self.validate_layout(json.loads((APP_DATA / 'layouts.json').read_text(encoding='utf-8')))
+        except (OSError, ValueError, TypeError):
+            return {}
+
+    def set_layout(self, layout):
+        self.validate_layout(layout)
+        with preferences_lock:
+            temporary = APP_DATA / 'layouts.tmp'
+            temporary.write_text(json.dumps(layout), encoding='utf-8')
+            temporary.replace(APP_DATA / 'layouts.json')
+
     def get_template(self):
         try:
             return json.loads((APP_DATA / 'preferences.json').read_text(encoding='utf-8')).get('template', 'classic')
