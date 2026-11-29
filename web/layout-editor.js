@@ -38,7 +38,8 @@ window.MatchupLayout = (() => {
         // Keep the original placement valid, even for fitted long names or optical logo offsets.
         region=region.map((v,i)=>i<2?Math.max(0,Math.min(v,ink[i])):Math.min(i===2?1920:1080,Math.max(v,ink[i])));
         const role=l.name.startsWith('visitor_')?'away':l.name.startsWith('home_')?'home':null;
-        const key=`${template}:${l.name.endsWith('_logo')&&role?'school-logo:'+identities[role]:l.name}`,requested=saved[key]||[0,0];
+        const sideKey=`${template}:${l.name}`;
+        const key=l.name.endsWith('_logo')&&role&&!Object.hasOwn(saved,sideKey)?`${template}:school-logo:${identities[role]}`:sideKey,requested=saved[key]||[0,0];
         const dx=clamp(requested[0],region[0]-ink[0],region[2]-ink[2]),dy=clamp(requested[1],region[1]-ink[1],region[3]-ink[3]);
         let adjusted=l;
         if(dx||dy){

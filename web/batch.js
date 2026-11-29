@@ -39,14 +39,20 @@ window.MatchupBatch=(()=>{
   }
   return result;
  }
- async function scene(snapshot){
+ async function composition(snapshot){
   const decoded=await decode(snapshot),keys={};
   for(const side of ['away','home']){
    const im=decoded[side+'Logo'];keys[side]=snapshot.logos[side].identity;
    decoded[side+'LogoPlacement']=snapshot.logos[side].placement?.[snapshot.template];
    if(lightLogoTemplates.has(snapshot.template)&&im&&lightLogoVariants.has(im))decoded[side+'Logo']=lightLogoVariants.get(im);
   }
-  return MatchupLayout.compose(T.scene(decoded,snapshot.template),snapshot.template,keys,snapshot.offsets).layers;
+  return MatchupLayout.compose(T.scene(decoded,snapshot.template),snapshot.template,keys,snapshot.offsets);
+ }
+ async function scene(snapshot){return (await composition(snapshot)).layers;}
+ function thumbnail(layers){
+  const small=document.createElement('canvas');small.width=320;small.height=180;
+  small.getContext('2d').drawImage(T.draw(T.canvas(),layers),0,0,320,180);
+  return small.toDataURL('image/jpeg',.82);
  }
  async function restore(snapshot){
   const decoded=await decode(snapshot);suppress=true;
@@ -73,7 +79,8 @@ window.MatchupBatch=(()=>{
   try{await fn();}catch(e){$('status').textContent=e.message||String(e);}
   finally{busy=false;document.querySelector('main').inert=false;}
  }
- async function persist(next){
+ async function persist(next,{keepUndo=false}={}){
+  if(!keepUndo)delete next.applyUndo;
   next.updated=new Date().toISOString();await storage('save_batch',next);batch=next;await refresh();
  }
  function drawQueue(){
@@ -99,6 +106,8 @@ window.MatchupBatch=(()=>{
   }
   if(!batch.games.length){const p=document.createElement('p');p.className='layout-help';p.textContent='Saved games will appear here.';$('batch-queue').append(p);}
   $('batch-export').textContent=`Export all (${batch.games.length})`;$('batch-export').disabled=!batch.games.length;
+  $('batch-apply').disabled=!batch.games.length;
+  $('batch-undo').disabled=!batch.applyUndo;
  }
  async function refresh(){
   const all=await storage('list_batches');$('batch-select').replaceChildren(...all.map(b=>new Option(`${b.name} (${b.count})`,b.id)));
@@ -110,11 +119,59 @@ window.MatchupBatch=(()=>{
   const snapshot=capture();
   if(!snapshot.fields.awayName.trim()||!snapshot.fields.homeName.trim())throw Error('Choose or enter both teams before saving.');
   if(!editing&&batch.games.length>=200)throw Error('A batch can contain up to 200 games.');
-  const layers=await scene(snapshot),small=document.createElement('canvas');small.width=320;small.height=180;
-  small.getContext('2d').drawImage(T.draw(T.canvas(),layers),0,0,320,180);
-  const id=editing||crypto.randomUUID(),game={id,snapshot,thumbnail:small.toDataURL('image/jpeg',.82)},next=copy(batch);
+  const id=editing||crypto.randomUUID(),game={id,snapshot,thumbnail:thumbnail(await scene(snapshot))},next=copy(batch);
   const index=next.games.findIndex(g=>g.id===id);if(index<0)next.games.push(game);else next.games[index]=game;
   await persist(next);editing=id;dirty=false;drawQueue();updateEditorLabel();$('status').textContent='Matchup saved in '+batch.name+'.';
+ }
+ const logoElement=name=>['brand_logo','visitor_logo','home_logo','visitor_initials','home_initials'].includes(name);
+ function design(snapshot){return {template:snapshot.template,logoBackdrops:snapshot.logoBackdrops,offsets:copy(snapshot.offsets)};}
+ async function applyBatch(){
+  const options={style:$('apply-style').checked,text:$('apply-text').checked,logos:$('apply-logos').checked};
+  if(!Object.values(options).some(Boolean)){$('batch-apply-status').textContent='Choose at least one option.';return;}
+  const source=capture(),sourceItems=(await composition(source)).items;
+  const next=copy(batch);
+  next.applyUndo={games:batch.games.map(g=>({id:g.id,design:design(g.snapshot),thumbnail:g.thumbnail}))};
+  for(const [index,game] of next.games.entries()){
+   $('batch-apply-status').textContent=`Updating ${index+1} of ${next.games.length} matchups…`;
+   await new Promise(resolve=>setTimeout(resolve,0));
+   const snapshot=game.snapshot,oldTemplate=snapshot.template;
+   if(options.style){snapshot.template=source.template;snapshot.logoBackdrops=source.logoBackdrops;}
+   const prefix=snapshot.template+':';
+   // Preserve this game's positions when changing templates, then replace only chosen groups.
+   snapshot.offsets=Object.fromEntries(Object.entries(snapshot.offsets).filter(([key])=>key.startsWith(oldTemplate+':')).map(([key,value])=>[prefix+key.slice(oldTemplate.length+1),value]));
+   const targetItems=(await composition(snapshot)).items;
+   for(const item of targetItems){
+    if(!(logoElement(item.name)?options.logos:options.text))continue;
+    const sourceItem=sourceItems.find(i=>i.name===item.name||i.name===item.name.replace('_initials','_logo')||i.name.replace('_initials','_logo')===item.name);
+    // Side-based logo keys also support two identical/missing school identities.
+    const key=['visitor_logo','home_logo'].includes(item.name)?prefix+item.name:item.key;
+    snapshot.offsets[key]=sourceItem?sourceItem.offset.slice():[0,0];
+   }
+   const result=await composition(snapshot);
+   for(const item of result.items)if(Object.hasOwn(snapshot.offsets,item.key))snapshot.offsets[item.key]=item.offset;
+   game.thumbnail=thumbnail(result.layers);
+  }
+  await persist(next,{keepUndo:true});
+  const saved=batch.games.find(g=>g.id===editing);
+  const content=s=>({...s,offsets:null});
+  const positions=items=>items.map(i=>[i.name,...i.offset]);
+  dirty=!saved||JSON.stringify(content(source))!==JSON.stringify(content(saved.snapshot))||JSON.stringify(positions(sourceItems))!==JSON.stringify(positions((await composition(saved.snapshot)).items));
+  if(saved&&!dirty)await restore(saved.snapshot);
+  updateEditorLabel();
+  $('batch-apply-dialog').close();
+  $('status').textContent=`Applied to ${batch.games.length} saved matchups. Game details were preserved. Undo batch changes is available until the next saved batch edit.`;
+ }
+ async function undoBatch(){
+  if(!batch.applyUndo||!canLeave())return;
+  const next=copy(batch);
+  for(const previous of next.applyUndo.games){
+   const game=next.games.find(g=>g.id===previous.id);if(!game)continue;
+   Object.assign(game.snapshot,previous.design);game.thumbnail=previous.thumbnail;
+  }
+  await persist(next);
+  const saved=batch.games.find(g=>g.id===editing);
+  if(saved){await restore(saved.snapshot);dirty=false;updateEditorLabel();}
+  $('status').textContent='Batch changes undone.';
  }
  function freshMatch(){
   suppress=true;
@@ -173,6 +230,19 @@ window.MatchupBatch=(()=>{
    await refresh();ready=true;dirty=false;
    for(const id of ['batch-select','batch-name','batch-new','match-new','match-save'])$(id).disabled=false;
    $('match-save').onclick=()=>work(saveMatch);
+   $('batch-apply').onclick=()=>{
+    $('apply-style').checked=true;$('apply-text').checked=true;$('apply-logos').checked=false;
+    $('batch-apply-summary').textContent=`Apply the current design to all ${batch.games.length} saved matchups in “${batch.name}”?`;
+    $('batch-apply-status').textContent='';$('batch-apply-dialog').showModal();
+   };
+   $('batch-apply-start').onclick=()=>work(async()=>{
+    $('batch-apply-start').disabled=true;$('batch-apply-cancel').disabled=true;
+    try{await applyBatch();}catch(e){$('batch-apply-status').textContent='Could not apply changes: '+e.message;}
+    finally{$('batch-apply-start').disabled=false;$('batch-apply-cancel').disabled=false;}
+   });
+   $('batch-apply-cancel').onclick=()=>$('batch-apply-dialog').close();
+   $('batch-apply-dialog').addEventListener('cancel',e=>{if(busy)e.preventDefault();});
+   $('batch-undo').onclick=()=>work(undoBatch);
    $('match-new').onclick=()=>work(async()=>{if(canLeave())freshMatch();});
    $('batch-new').onclick=()=>work(async()=>{if(!canLeave())return;const name=prompt('Name this batch:','This week’s games');if(!name?.trim())return;if(name.trim().length>120)throw Error('Use a batch name of 120 characters or fewer.');
     const next=emptyBatch();next.name=name.trim();await persist(next);freshMatch();
