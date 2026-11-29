@@ -1,5 +1,5 @@
 {
-  "scope": "15 previously missing school logos plus the corrected Ashland Blazer identity and official school logo.",
+  "scope": "Web-sourced additions and corrections to the supplied TMS school library.",
   "artwork_note": "Sourced artwork copied as obtained; Fairfield Union SVG extracted intact. The user-requested Jackson red recolor is documented separately below. Rights remain with the respective owners.",
   "wellington_rebrand": "https://www.wellington.org/about/news/news-details/~board/blogs/post/introducing-the-new-wellington-athletics-brand",
   "schools": [
@@ -210,6 +210,45 @@
       "color_note": "Maroon and white verified by KHSAA; maroon hex sampled from official school artwork, not asserted as a brand-standard value.",
       "notes": "User confirmed Ashland means Paul G. Blazer High School in Ashland, Kentucky. Replaces incorrect Ohio Arrows entry. Boys: Tomcats; girls: Kittens. Official transparent A logo copied unchanged, including white interior and outline.",
       "sha256": "0a08431fb59bf198b62791a66fc22b5e19c4b92ee7b345b350ac4aef7de888c9"
+    },
+    {
+      "school_id": "boyd_county",
+      "file": "assets/schools/Boyd_County.png",
+      "source_page": "https://bchs.boyd.kyschools.us/",
+      "asset_url": "https://resources.finalsite.net/images/v1653567770/boydk12kyus/mimqe6owb8uge8bjyurj/BCwithLiononRight1.png",
+      "school_verification": "https://khsaa.org/school-directory/?school_id=27",
+      "retrieved": "2026-11-29",
+      "primary_color": "#EF2B16",
+      "secondary_color": "#FFFFFF",
+      "color_note": "Practical artwork-matched accents, not official brand-standard hex claims.",
+      "notes": "Official transparent school artwork copied unchanged.",
+      "sha256": "f838ecef0fe7fc72fc609276fb4ab6a1026c7f2d1038817d3c8c7d1a1845d85a"
+    },
+    {
+      "school_id": "montgomery_county",
+      "file": "assets/schools/Montgomery_County.png",
+      "source_page": "https://www.montgomery.kyschools.us/",
+      "asset_url": "https://files.smartsites.parentsquare.com/9928/header_logo_img_2lp0ae43bd883jbpnnh.png",
+      "school_verification": "https://khsaa.org/school-directory/?school_id=190",
+      "retrieved": "2026-11-29",
+      "primary_color": "#212B8C",
+      "secondary_color": "#D5212D",
+      "color_note": "Practical artwork-matched accents, not official brand-standard hex claims.",
+      "notes": "Official transparent school artwork copied unchanged.",
+      "sha256": "5b5d47b64fc4e9c2d663c798939f9bba46cf33e1d12f4bd514672bf3343bfc06"
+    },
+    {
+      "school_id": "lexington_christian",
+      "file": "assets/schools/Lexington_Christian.png",
+      "source_page": "https://www.lexingtonchristian.org/athletics",
+      "asset_url": "https://resources.finalsite.net/images/v1756655770/lexingtonchristianorg/rdwgxi2oqzdtrbunzqc9/Athletics-Eagle-Logo1.png",
+      "school_verification": "https://khsaa.org/school-directory/?school_id=301",
+      "retrieved": "2026-11-29",
+      "primary_color": "#273B7C",
+      "secondary_color": "#CCCCCC",
+      "color_note": "Practical artwork-matched accents, not official brand-standard hex claims.",
+      "notes": "Official transparent school artwork copied unchanged.",
+      "sha256": "ef139e4cb0755d858df088c847c1cd8c8366efac6e4f3d65d58bece2dc950f9b"
     }
   ],
   "jackson_alternate": {

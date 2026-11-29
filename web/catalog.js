@@ -510,6 +510,27 @@ window.SCHOOL_CATALOG = [
     "primary_color": "#5C0525",
     "secondary_color": "#FFFFFF",
     "logo": "assets/schools/Ashland_Blazer.png"
+  },
+  {
+    "id": "boyd_county",
+    "name": "Boyd County",
+    "primary_color": "#EF2B16",
+    "secondary_color": "#FFFFFF",
+    "logo": "assets/schools/Boyd_County.png"
+  },
+  {
+    "id": "montgomery_county",
+    "name": "Montgomery County",
+    "primary_color": "#212B8C",
+    "secondary_color": "#D5212D",
+    "logo": "assets/schools/Montgomery_County.png"
+  },
+  {
+    "id": "lexington_christian",
+    "name": "Lexington Christian",
+    "primary_color": "#273B7C",
+    "secondary_color": "#CCCCCC",
+    "logo": "assets/schools/Lexington_Christian.png"
   }
 ];
 window.LOCAL_BRAND="assets/tms.png";
