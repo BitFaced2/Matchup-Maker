@@ -183,13 +183,31 @@ window.MatchupBatch=(()=>{
   drawQueue();updateEditorLabel();
  }
  const blob64=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
+ const exportName=(value,limit,fallback)=>String(value||'').replace(/[^a-zA-Z0-9 ()_-]/g,'').replace(/\s+/g,' ').slice(0,limit).trim()||fallback;
+ function exportBase(game,index,count){
+  const f=game.snapshot.fields,category=/\bgirls\b/i.test(f.category)?'Girls':/\bboys\b/i.test(f.category)?'Boys':'Basketball';
+  return `${String(index+1).padStart(Math.max(2,String(count).length),'0')} - ${category} - ${exportName(f.awayName,48,'Away')} vs ${exportName(f.homeName,48,'Home')}`;
+ }
  async function chooseDestination(name){
   if(native){const target=await window.pywebview.api.begin_batch_export(name);if(!target)return null;
    return {path:target.path,write:async(filename,blob)=>window.pywebview.api.write_batch_export(target.token,filename,await blob64(blob)),close:()=>window.pywebview.api.end_batch_export(target.token)};
   }
   if(!window.showDirectoryPicker)throw Error('Use the desktop app for batch folder exports.');
-  const parent=await window.showDirectoryPicker({mode:'readwrite'}),folderName=slug(name)+'-'+Date.now(),folder=await parent.getDirectoryHandle(folderName,{create:true});
-  return {path:parent.name+'/'+folderName,write:async(filename,blob)=>{const handle=await folder.getFileHandle(filename,{create:true}),stream=await handle.createWritable();try{await stream.write(blob);await stream.close();}catch(e){await stream.abort();throw e;}},close:async()=>{}};
+  const parent=await window.showDirectoryPicker({mode:'readwrite'});
+  let prefix=exportName(name,70,'Matchups');if(/^(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i.test(prefix))prefix='Matchups - '+prefix;
+  let folder,folderName;
+  for(let n=0;n<1000;n++){
+   folderName=prefix+(n?` (${n+1})`:'');
+   try{await parent.getDirectoryHandle(folderName);continue;}catch(e){if(e.name==='TypeMismatchError')continue;if(e.name!=='NotFoundError')throw e;}
+   folder=await parent.getDirectoryHandle(folderName,{create:true});break;
+  }
+  if(!folder)throw Error('Could not create an export folder.');
+  return {path:parent.name+'/'+folderName,write:async(filename,blob)=>{
+   const format=filename.split('.').pop().toUpperCase(),subfolder=await folder.getDirectoryHandle(format,{create:true});
+   try{await subfolder.getFileHandle(filename);throw Error('An export with this name already exists.');}catch(e){if(e.name!=='NotFoundError')throw e;}
+   const handle=await subfolder.getFileHandle(filename,{create:true}),stream=await handle.createWritable();
+   try{await stream.write(blob);await stream.close();}catch(e){await stream.abort();throw e;}
+  },close:async()=>{}};
  }
  async function runExport(){
   const formats=[...document.querySelectorAll('.batch-formats input:checked')].map(e=>e.value);
@@ -203,7 +221,7 @@ window.MatchupBatch=(()=>{
    for(const [index,game] of games.entries()){
     if(cancelled)break;let layers;
     try{layers=await scene(game.snapshot);}catch(e){failures.push(`Game ${index+1}: ${e.message}`);continue;}
-    const f=game.snapshot.fields,base=`${String(index+1).padStart(3,'0')}_${slug(f.date).slice(0,32)}_${slug(f.category).slice(0,28)}_${slug(f.awayName).slice(0,40)}_vs_${slug(f.homeName).slice(0,40)}`;
+    const f=game.snapshot.fields,base=exportBase(game,index,games.length);
     for(const kind of formats){
      if(cancelled)break;
      $('batch-export-status').textContent=`Exporting ${index+1}/${games.length}: ${f.awayName} vs ${f.homeName} (${kind.toUpperCase()})`;
@@ -254,6 +272,7 @@ window.MatchupBatch=(()=>{
    });
    $('batch-export').onclick=()=>{
     $('batch-export-summary').textContent=`${batch.name} · ${batch.games.length} saved matchups`+(dirty?' · Unsaved editor changes are not included.':'');
+    $('batch-export-example').textContent=batch.games.length?`Example: PNG / ${exportBase(batch.games[0],0,batch.games.length)}.png`:'';
     $('batch-export-status').textContent='';$('batch-progress').hidden=true;$('batch-export-dialog').showModal();
    };
    $('batch-export-start').onclick=()=>runExport();

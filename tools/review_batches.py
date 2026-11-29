@@ -62,21 +62,45 @@ def main():
         page.wait_for_function("layoutEditor.items.find(i=>i.name==='visitor_logo').offset[0]===-20")
         assert page.input_value('#category')=='BOYS BASKETBALL'
         # Mock only the directory picker/writes; real format generation still runs.
+        from tempfile import TemporaryDirectory
+        temp=TemporaryDirectory(prefix='matchup-export-review-')
+        export_root=Path(temp.name)
         def write_file(data):
-            (OUT/data['name']).write_bytes(base64.b64decode(data['data']))
+            destination=export_root/data['name'];destination.parent.mkdir(parents=True,exist_ok=True)
+            destination.write_bytes(base64.b64decode(data['data']))
         page.expose_function('testWriteFile',write_file)
-        page.evaluate('''()=>{window.showDirectoryPicker=async()=>({name:'test',getDirectoryHandle:async()=>({getFileHandle:async name=>({createWritable:async()=>({write:async blob=>{const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)});await window.testWriteFile({name,data});},close:async()=>{},abort:async()=>{}})})})});}''')
+        page.evaluate('''()=>{
+         function directory(name,path=''){
+          const dirs=new Map(),files=new Map();
+          return {name,getDirectoryHandle:async(child,options={})=>{
+           if(!dirs.has(child)){if(!options.create)throw new DOMException('Missing','NotFoundError');dirs.set(child,directory(child,path+child+'/'));}return dirs.get(child);
+          },getFileHandle:async(child,options={})=>{
+           if(!files.has(child)){if(!options.create)throw new DOMException('Missing','NotFoundError');files.set(child,{createWritable:async()=>({write:async blob=>{
+            const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)});
+            await window.testWriteFile({name:path+child,data});
+           },close:async()=>{},abort:async()=>{}})});}return files.get(child);
+          }};
+         }
+         const root=directory('test');window.showDirectoryPicker=async()=>root;
+        }''')
         before=page.evaluate('MatchupBatch.capture()')
         page.click('#batch-export')
         for kind in ['jpg','gtzip','psd']:page.check(f'.batch-formats input[value="{kind}"]')
         page.click('#batch-export-start')
         page.wait_for_function("document.getElementById('batch-export-status').textContent.startsWith('Finished: 8 of 8')",timeout=120000)
         assert page.evaluate('MatchupBatch.capture()')==before
-        output=next(OUT.glob('001_*.png'))
+        output=next((export_root/'Weekly games'/'PNG').glob('01 - Girls - *.png'))
         diff=ImageChops.difference(Image.open(output).convert('RGB'),Image.open(OUT/'expected-first.png').convert('RGB'))
         # Chromium may change edge antialiasing after a reload/GPU readback.
         assert max(ImageStat.Stat(diff).mean)<.1
-        for extension in ['png','jpg','gtzip','psd']:assert len(list(OUT.glob('00*.'+extension)))==2
+        for extension in ['png','jpg','gtzip','psd']:
+            names=sorted(p.name for p in (export_root/'Weekly games'/extension.upper()).iterdir())
+            assert names==[f'01 - Girls - Jackson vs Wellston.{extension}',f'02 - Boys - Jackson vs Wellston.{extension}'],names
+        page.click('#batch-export-start')
+        page.wait_for_function("document.getElementById('batch-export-status').textContent.startsWith('Finished: 8 of 8') && document.getElementById('batch-export-status').textContent.includes('(2)')",timeout=120000)
+        assert len(list(export_root.rglob('*.*')))==16
+        assert len(list((export_root/'Weekly games (2)'/'PNG').iterdir()))==2
+        temp.cleanup()
         page.click('#batch-export-cancel');page.screenshot(path=str(OUT/'queue.png'))
         assert not errors,errors
         (OUT/'validation.json').write_text(json.dumps({'independent_layouts':True,'reload':True,'update_duplicate_remove':True,'named_batches':True,'formats':['png','jpg','gtzip','psd'],'export_preserves_editor':True}))

@@ -1,6 +1,5 @@
 """Durable matchup batches and exports restricted to a user-selected directory."""
 import base64
-from datetime import datetime
 import json
 from pathlib import Path
 import re
@@ -60,12 +59,14 @@ class BatchStore:
 
     def begin_export(self, directory, name):
         """Directory comes only from the native folder picker."""
-        safe = re.sub(r'[^a-zA-Z0-9 _-]', '', str(name))[:70].strip() or 'Matchups'
-        prefix = safe + ' - ' + datetime.now().strftime('%Y%m%d-%H%M%S')
+        safe = re.sub(r'[^a-zA-Z0-9 ()_-]', '', str(name))
+        prefix = re.sub(r'\s+', ' ', safe)[:70].strip() or 'Matchups'
+        if re.fullmatch(r'(?i:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])', prefix):
+            prefix = 'Matchups - ' + prefix
         parent = Path(directory).resolve()
         with self.lock:
             for number in range(1000):
-                target = parent / (prefix + (f'-{number}' if number else ''))
+                target = parent / (prefix + (f' ({number+1})' if number else ''))
                 try:
                     target.mkdir()
                     break
@@ -78,7 +79,7 @@ class BatchStore:
         return {'token': token, 'path': str(target)}
 
     def write_export(self, token, name, encoded):
-        if not isinstance(name, str) or not re.fullmatch(r'[a-zA-Z0-9_-]{1,190}\.(png|jpg|gtzip|psd)', name):
+        if not isinstance(name, str) or not re.fullmatch(r'[a-zA-Z0-9][a-zA-Z0-9 ()_-]{0,189}\.(png|jpg|gtzip|psd)', name):
             raise ValueError('Invalid export filename')
         if not isinstance(encoded, str) or len(encoded) > 200_000_000:
             raise ValueError('Export file is too large')
@@ -87,7 +88,12 @@ class BatchStore:
             folder = self.exports.get(token)
             if folder is None:
                 raise ValueError('Export session has ended')
-            path = folder / name
+            format_folder = folder / name.rsplit('.', 1)[1].upper()
+            format_folder.mkdir(exist_ok=True)
+            # A replaced format directory must not redirect writes outside this export.
+            if format_folder.resolve().parent != folder:
+                raise ValueError('Invalid export folder')
+            path = format_folder / name
             # Never overwrite another export, even if a caller repeats a filename.
             with path.open('xb') as stream:
                 stream.write(data)

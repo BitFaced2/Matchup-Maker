@@ -35,7 +35,8 @@
 <p id="batch-apply-status" role="status"></p><div class="batch-actions"><button id="batch-apply-start" class="primary">Apply changes</button><button id="batch-apply-cancel">Cancel</button></div></dialog>
 <dialog id="batch-export-dialog"><h3>Export saved matchups</h3><p id="batch-export-summary"></p>
 <div class="batch-formats"><label><input type="checkbox" value="png" checked> PNG</label><label><input type="checkbox" value="jpg"> JPG</label><label><input type="checkbox" value="gtzip"> GTZIP</label><label><input type="checkbox" value="psd"> PSD</label></div>
-<p class="layout-help">Choose a destination folder. A new batch subfolder keeps existing exports intact.</p>
+<p class="layout-help">Choose a destination folder. Files go into PNG, JPG, GTZIP and PSD folders inside a folder named for your batch. Repeat exports get (2), (3), and so on. Filenames follow the saved batch order.</p>
+<p class="layout-help" id="batch-export-example"></p>
 <progress id="batch-progress" value="0" max="1" hidden></progress><p id="batch-export-status" role="status"></p>
 <div class="batch-actions"><button id="batch-export-start" class="primary">Choose folder &amp; export</button><button id="batch-export-cancel">Close</button></div></dialog>
 <script src="catalog.js"></script><script src="template.js"></script><script src="layout-editor.js"></script><script src="vendor/ag-psd.js"></script><script src="psd-export.js"></script><script src="app.js"></script><script src="batch.js"></script></body></html>
