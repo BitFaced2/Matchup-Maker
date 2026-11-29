@@ -1,0 +1,197 @@
+/* Saved matchups own their images and offsets. Export never drives the live editor. */
+window.MatchupBatch=(()=>{
+ const $=id=>document.getElementById(id);
+ let batch=null,editing=null,dirty=false,suppress=false,busy=false,ready=false,cancelled=false,exporting=false;
+ const native=new URLSearchParams(location.search).has('desktop');
+ let db,lastFingerprint='';
+ const copy=value=>JSON.parse(JSON.stringify(value));
+ async function browserDB(){
+  if(db)return db;
+  db=await new Promise((resolve,reject)=>{const r=indexedDB.open('matchup-maker-batches',1);r.onupgradeneeded=()=>r.result.createObjectStore('batches',{keyPath:'id'});r.onsuccess=()=>resolve(r.result);r.onerror=()=>reject(r.error);});return db;
+ }
+ async function storage(method,value){
+  if(native)return value===undefined?window.pywebview.api[method]():window.pywebview.api[method](value);
+  const database=await browserDB();
+  return new Promise((resolve,reject)=>{
+   const tx=database.transaction('batches',method==='save_batch'?'readwrite':'readonly'),store=tx.objectStore('batches');
+   const req=method==='save_batch'?store.put(value):method==='load_batch'?store.get(value):store.getAll();
+   tx.oncomplete=()=>resolve(method==='list_batches'?req.result.map(b=>({id:b.id,name:b.name,count:b.games.length,updated:b.updated})).sort((a,b)=>b.updated.localeCompare(a.updated)):req.result);
+   tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Batch save interrupted'));
+  });
+ }
+ function imageData(im){
+  if(!im)return null;if(im.src.startsWith('data:image/png;base64,'))return im.src;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return c.toDataURL('image/png');
+ }
+ function capture(){
+  if(assetLoads)throw Error('Wait for the team logos to finish loading.');
+  const logos={};
+  for(const side of ['away','home']){const im=state[side+'Logo'];logos[side]={data:imageData(im),light:imageData(lightLogoVariants.get(im)),identity:logoIdentities.get(im)||'none',placement:logoPlacements.get(im)||null};}
+  return {version:1,template:activeTemplate,fields:Object.fromEntries(fields.map(f=>[f,$(f).value])),logoBackdrops:$('logo-backdrops').checked,logos,brand:imageData(state.brand),offsets:layoutEditor.snapshot()};
+ }
+ async function decode(snapshot){
+  if(snapshot.version!==1||!T.templates.some(t=>t.id===snapshot.template))throw Error('This saved matchup uses an unsupported template.');
+  const result={...snapshot.fields,logoBackdrops:snapshot.logoBackdrops};
+  result.brand=snapshot.brand?await loadImage(snapshot.brand):null;
+  for(const side of ['away','home']){
+   const saved=snapshot.logos[side],im=saved.data?await loadImage(saved.data):null;
+   result[side+'Logo']=im;
+   if(im){logoIdentities.set(im,saved.identity);if(saved.placement)logoPlacements.set(im,saved.placement);if(saved.light)lightLogoVariants.set(im,await loadImage(saved.light));}
+  }
+  return result;
+ }
+ async function scene(snapshot){
+  const decoded=await decode(snapshot),keys={};
+  for(const side of ['away','home']){
+   const im=decoded[side+'Logo'];keys[side]=snapshot.logos[side].identity;
+   decoded[side+'LogoPlacement']=snapshot.logos[side].placement?.[snapshot.template];
+   if(lightLogoTemplates.has(snapshot.template)&&im&&lightLogoVariants.has(im))decoded[side+'Logo']=lightLogoVariants.get(im);
+  }
+  return MatchupLayout.compose(T.scene(decoded,snapshot.template),snapshot.template,keys,snapshot.offsets).layers;
+ }
+ async function restore(snapshot){
+  const decoded=await decode(snapshot);suppress=true;
+  try{
+   for(const field of fields)$(field).value=snapshot.fields[field]||'';
+   for(const side of ['away','home']){state[side+'Logo']=decoded[side+'Logo'];$(side+'Logo').value='';}
+   state.brand=decoded.brand;activeTemplate=snapshot.template;$('template-select').value=activeTemplate;
+   $('logo-backdrops').checked=!!snapshot.logoBackdrops;$('backplate').checked=false;
+   layoutEditor.restore(snapshot.offsets,activeTemplate);render();
+  }finally{suppress=false;}
+ }
+ function changed(){
+  const fingerprint=JSON.stringify([activeTemplate,fields.map(f=>$(f).value),$('logo-backdrops').checked,layoutEditor.snapshot(),state.awayLogo?.src,state.homeLogo?.src]);
+  const different=fingerprint!==lastFingerprint;lastFingerprint=fingerprint;
+  if(!ready||suppress||!different)return;dirty=true;updateEditorLabel();
+ }
+ function updateEditorLabel(){
+  $('match-save').textContent=editing?'Update matchup':'Save matchup';
+  $('match-state').textContent=dirty?'Unsaved changes':editing?'Saved matchup open':'New matchup';
+ }
+ function canLeave(){return !dirty||confirm('This matchup has unsaved changes. Discard them and continue?');}
+ async function work(fn){
+  if(busy)return;busy=true;document.querySelector('main').inert=true;
+  try{await fn();}catch(e){$('status').textContent=e.message||String(e);}
+  finally{busy=false;document.querySelector('main').inert=false;}
+ }
+ async function persist(next){
+  next.updated=new Date().toISOString();await storage('save_batch',next);batch=next;await refresh();
+ }
+ function drawQueue(){
+  $('batch-queue').replaceChildren();
+  for(const game of batch.games){
+   const row=document.createElement('div');row.className='batch-game'+(game.id===editing?' active':'');
+   const open=document.createElement('button');open.className='batch-open';open.dataset.game=game.id;
+   const im=document.createElement('img');im.src=game.thumbnail;im.alt='';
+   const text=document.createElement('span');text.textContent=game.snapshot.fields.awayName+' vs '+game.snapshot.fields.homeName;
+   const meta=document.createElement('small');meta.textContent=game.snapshot.fields.category+' · '+game.snapshot.fields.date; text.append(meta);open.append(im,text);
+   open.onclick=()=>work(async()=>{if(!canLeave())return;await restore(game.snapshot);editing=game.id;dirty=false;drawQueue();updateEditorLabel();});
+   const actions=document.createElement('div');actions.className='batch-actions';
+   const duplicate=document.createElement('button');duplicate.textContent='Duplicate';duplicate.onclick=()=>work(async()=>{
+    if(batch.games.length>=200)throw Error('A batch can contain up to 200 games.');
+    const next=copy(batch),clone=copy(game);clone.id=crypto.randomUUID();next.games.push(clone);await persist(next);$('status').textContent='Matchup duplicated.';
+   });
+   const remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>work(async()=>{
+    if(!confirm('Remove '+game.snapshot.fields.awayName+' vs '+game.snapshot.fields.homeName+' from this batch?'))return;
+    const next=copy(batch);next.games=next.games.filter(g=>g.id!==game.id);await persist(next);
+    if(editing===game.id){editing=null;dirty=true;drawQueue();updateEditorLabel();}
+   });
+   actions.append(duplicate,remove);row.append(open,actions);$('batch-queue').append(row);
+  }
+  if(!batch.games.length){const p=document.createElement('p');p.className='layout-help';p.textContent='Saved games will appear here.';$('batch-queue').append(p);}
+  $('batch-export').textContent=`Export all (${batch.games.length})`;$('batch-export').disabled=!batch.games.length;
+ }
+ async function refresh(){
+  const all=await storage('list_batches');$('batch-select').replaceChildren(...all.map(b=>new Option(`${b.name} (${b.count})`,b.id)));
+  if(!all.some(b=>b.id===batch.id))$('batch-select').add(new Option(batch.name+' (0)',batch.id));
+  $('batch-select').value=batch.id;$('batch-name').value=batch.name;drawQueue();updateEditorLabel();
+ }
+ function emptyBatch(){return {version:1,id:crypto.randomUUID(),name:'This week’s games',updated:new Date().toISOString(),games:[]};}
+ async function saveMatch(){
+  const snapshot=capture();
+  if(!snapshot.fields.awayName.trim()||!snapshot.fields.homeName.trim())throw Error('Choose or enter both teams before saving.');
+  if(!editing&&batch.games.length>=200)throw Error('A batch can contain up to 200 games.');
+  const layers=await scene(snapshot),small=document.createElement('canvas');small.width=320;small.height=180;
+  small.getContext('2d').drawImage(T.draw(T.canvas(),layers),0,0,320,180);
+  const id=editing||crypto.randomUUID(),game={id,snapshot,thumbnail:small.toDataURL('image/jpeg',.82)},next=copy(batch);
+  const index=next.games.findIndex(g=>g.id===id);if(index<0)next.games.push(game);else next.games[index]=game;
+  await persist(next);editing=id;dirty=false;drawQueue();updateEditorLabel();$('status').textContent='Matchup saved in '+batch.name+'.';
+ }
+ function freshMatch(){
+  suppress=true;
+  try{
+   for(const side of ['away','home']){state[side+'Logo']=null;$(side+'Name').value='';$(side+'Logo').value='';}
+   $('date').value='GAME DATE';$('time').value='TIP-OFF TIME';$('venue').value='';
+   layoutEditor.restore({},activeTemplate);$('backplate').checked=false;render();editing=null;dirty=false;
+  }finally{suppress=false;}
+  drawQueue();updateEditorLabel();
+ }
+ const blob64=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
+ async function chooseDestination(name){
+  if(native){const target=await window.pywebview.api.begin_batch_export(name);if(!target)return null;
+   return {path:target.path,write:async(filename,blob)=>window.pywebview.api.write_batch_export(target.token,filename,await blob64(blob)),close:()=>window.pywebview.api.end_batch_export(target.token)};
+  }
+  if(!window.showDirectoryPicker)throw Error('Use the desktop app for batch folder exports.');
+  const parent=await window.showDirectoryPicker({mode:'readwrite'}),folderName=slug(name)+'-'+Date.now(),folder=await parent.getDirectoryHandle(folderName,{create:true});
+  return {path:parent.name+'/'+folderName,write:async(filename,blob)=>{const handle=await folder.getFileHandle(filename,{create:true}),stream=await handle.createWritable();try{await stream.write(blob);await stream.close();}catch(e){await stream.abort();throw e;}},close:async()=>{}};
+ }
+ async function runExport(){
+  const formats=[...document.querySelectorAll('.batch-formats input:checked')].map(e=>e.value);
+  if(!formats.length){$('batch-export-status').textContent='Select at least one format.';return;}
+  exporting=true;cancelled=false;$('batch-export-start').disabled=true;$('batch-export-cancel').textContent='Cancel export';
+  document.querySelectorAll('.batch-formats input').forEach(e=>e.disabled=true);
+  let dest,done=0;const failures=[],games=copy(batch.games),total=games.length*formats.length;
+  try{
+   dest=await chooseDestination(batch.name);if(!dest){$('batch-export-status').textContent='Export cancelled.';return;}
+   $('batch-progress').hidden=false;$('batch-progress').max=total;$('batch-progress').value=0;
+   for(const [index,game] of games.entries()){
+    if(cancelled)break;let layers;
+    try{layers=await scene(game.snapshot);}catch(e){failures.push(`Game ${index+1}: ${e.message}`);continue;}
+    const f=game.snapshot.fields,base=`${String(index+1).padStart(3,'0')}_${slug(f.date).slice(0,32)}_${slug(f.category).slice(0,28)}_${slug(f.awayName).slice(0,40)}_vs_${slug(f.homeName).slice(0,40)}`;
+    for(const kind of formats){
+     if(cancelled)break;
+     $('batch-export-status').textContent=`Exporting ${index+1}/${games.length}: ${f.awayName} vs ${f.homeName} (${kind.toUpperCase()})`;
+     await new Promise(resolve=>setTimeout(resolve,25));
+     try{const blob=await graphicBlob(kind,layers);await dest.write(base+'.'+kind,blob);done++;}
+     catch(e){failures.push(`${base}.${kind}: ${e.message}`);}
+     $('batch-progress').value=(index*formats.length)+formats.indexOf(kind)+1;
+    }
+   }
+   $('batch-export-status').textContent=`${cancelled?'Stopped':'Finished'}: ${done} of ${total} files exported.\n${dest.path}`+(failures.length?'\n\nCould not export:\n'+failures.join('\n'):'');
+  }catch(e){$('batch-export-status').textContent=e.name==='AbortError'?'Export cancelled.':('Export failed: '+e.message);}
+  finally{
+   if(dest)await dest.close().catch(()=>{});exporting=false;$('batch-export-start').disabled=false;$('batch-export-cancel').textContent='Close';
+   document.querySelectorAll('.batch-formats input').forEach(e=>e.disabled=false);
+  }
+ }
+ async function init(){
+  try{
+   await window.templateReady;await document.fonts.ready;
+   if(native&&!window.pywebview?.api)await new Promise(resolve=>window.addEventListener('pywebviewready',resolve,{once:true}));
+   if(native)await window.desktopPreferencesReady;
+   const all=await storage('list_batches');batch=all.length?await storage('load_batch',all[0].id):emptyBatch();
+   if(batch.games.length){await restore(batch.games[0].snapshot);editing=batch.games[0].id;}
+   await refresh();ready=true;dirty=false;
+   for(const id of ['batch-select','batch-name','batch-new','match-new','match-save'])$(id).disabled=false;
+   $('match-save').onclick=()=>work(saveMatch);
+   $('match-new').onclick=()=>work(async()=>{if(canLeave())freshMatch();});
+   $('batch-new').onclick=()=>work(async()=>{if(!canLeave())return;const name=prompt('Name this batch:','This week’s games');if(!name?.trim())return;if(name.trim().length>120)throw Error('Use a batch name of 120 characters or fewer.');
+    const next=emptyBatch();next.name=name.trim();await persist(next);freshMatch();
+   });
+   $('batch-name').onchange=()=>work(async()=>{const next=copy(batch);next.name=$('batch-name').value.trim();if(!next.name||next.name.length>120){$('batch-name').value=batch.name;throw Error('Enter a batch name (up to 120 characters).');}await persist(next);});
+   $('batch-select').onchange=()=>work(async()=>{const id=$('batch-select').value;if(!canLeave()){$('batch-select').value=batch.id;return;}
+    const next=await storage('load_batch',id);if(next.games.length)await restore(next.games[0].snapshot);
+    batch=next;editing=next.games[0]?.id||null;dirty=false;if(!editing)freshMatch();await refresh();
+   });
+   $('batch-export').onclick=()=>{
+    $('batch-export-summary').textContent=`${batch.name} · ${batch.games.length} saved matchups`+(dirty?' · Unsaved editor changes are not included.':'');
+    $('batch-export-status').textContent='';$('batch-progress').hidden=true;$('batch-export-dialog').showModal();
+   };
+   $('batch-export-start').onclick=()=>runExport();
+   $('batch-export-cancel').onclick=()=>{if(exporting){cancelled=true;$('batch-export-status').textContent='Stopping after the current file...';}else $('batch-export-dialog').close();};
+   $('batch-export-dialog').addEventListener('cancel',e=>{if(exporting){e.preventDefault();cancelled=true;}});
+   updateEditorLabel();
+  }catch(e){$('status').textContent='Could not open saved batches: '+e.message;}
+ }
+ const initialized=init();
+ return {changed,initialized,capture,scene};
+})();

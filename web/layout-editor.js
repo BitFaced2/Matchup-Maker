@@ -29,6 +29,39 @@ window.MatchupLayout = (() => {
     const m=probe.measureText(l.value),anchor=l.x+(l.align==='center'?l.w/2:l.align==='right'?l.w:0);
     return [anchor-m.actualBoundingBoxLeft,l.y-m.actualBoundingBoxAscent,anchor+m.actualBoundingBoxRight,l.y+m.actualBoundingBoxDescent];
   }
+  function compose(base,template,identities,saved){
+      const items=[];
+      const layers=base.map(l=>{
+        if(!((l.type==='text'&&l.value)||(l.type==='image'&&['brand_logo','visitor_logo','home_logo'].includes(l.name)&&l.box)))return l;
+        const ink=bounds(l),alias=l.name.replace('_initials','_logo');
+        let region=(l.moveRegion||zones[template]?.[alias]||[ink[0]-24,ink[1]-12,ink[2]+24,ink[3]+12]).slice();
+        // Keep the original placement valid, even for fitted long names or optical logo offsets.
+        region=region.map((v,i)=>i<2?Math.max(0,Math.min(v,ink[i])):Math.min(i===2?1920:1080,Math.max(v,ink[i])));
+        const role=l.name.startsWith('visitor_')?'away':l.name.startsWith('home_')?'home':null;
+        const key=`${template}:${l.name.endsWith('_logo')&&role?'school-logo:'+identities[role]:l.name}`,requested=saved[key]||[0,0];
+        const dx=clamp(requested[0],region[0]-ink[0],region[2]-ink[2]),dy=clamp(requested[1],region[1]-ink[1],region[3]-ink[3]);
+        let adjusted=l;
+        if(dx||dy){
+          if(l.type==='text'){
+            // Tighten the alignment box without changing its anchor; GT requires nonnegative coordinates.
+            probe.font=`${l.weight} ${l.size}px ${l.font}`;
+            const width=probe.measureText(l.value).width;
+            const x=l.x+(l.align==='center'?(l.w-width)/2:l.align==='right'?l.w-width:0);
+            adjusted={...l,x:x+dx,y:l.y+dy,w:width};
+          }else{
+            const canvas=MatchupTemplate.canvas();canvas.getContext('2d').drawImage(l.canvas,dx,dy);
+            adjusted={...l,canvas,box:l.box.map((v,i)=>v+(i%2?dy:dx))};
+          }
+        }
+        // Center marks use the panel interior for text and the intended logo anchor for images.
+        let center=l.type==='image'?[(ink[0]+ink[2])/2,(ink[1]+ink[3])/2]:[(region[0]+region[2])/2,(region[1]+region[3])/2];
+        if(template==='hardwood'&&l.name==='visitor_logo')center=[414,540];
+        if(template==='hardwood'&&l.name==='home_logo')center=[1506,540];
+        items.push({name:l.name,key,region,center,ink:ink.map((v,i)=>v+(i%2?dy:dx)),offset:[dx,dy],baseInk:ink});
+        return adjusted;
+      });
+      return {layers,items};
+  }
   function create({onChange}){
     const $=id=>document.getElementById(id),overlay=$('layout-overlay'),picker=$('layout-element');
     let saved={},base=[],items=[],template='',identities={},selected='',drag=null,saveTimer,writeQueue=Promise.resolve();
@@ -57,37 +90,9 @@ window.MatchupLayout = (() => {
     }
     function setScene(layers,id,keys){base=layers;template=id;identities=keys;}
     function apply(){
-      items=[];
-      const layers=base.map(l=>{
-        if(!((l.type==='text'&&l.value)||(l.type==='image'&&['brand_logo','visitor_logo','home_logo'].includes(l.name)&&l.box)))return l;
-        const ink=bounds(l),alias=l.name.replace('_initials','_logo');
-        let region=(l.moveRegion||zones[template]?.[alias]||[ink[0]-24,ink[1]-12,ink[2]+24,ink[3]+12]).slice();
-        // Keep the original placement valid, even for fitted long names or optical logo offsets.
-        region=region.map((v,i)=>i<2?Math.max(0,Math.min(v,ink[i])):Math.min(i===2?1920:1080,Math.max(v,ink[i])));
-        const key=keyFor(l),requested=saved[key]||[0,0];
-        const dx=clamp(requested[0],region[0]-ink[0],region[2]-ink[2]),dy=clamp(requested[1],region[1]-ink[1],region[3]-ink[3]);
-        let adjusted=l;
-        if(dx||dy){
-          if(l.type==='text'){
-            // Tighten the alignment box without changing its anchor; GT requires nonnegative coordinates.
-            probe.font=`${l.weight} ${l.size}px ${l.font}`;
-            const width=probe.measureText(l.value).width;
-            const x=l.x+(l.align==='center'?(l.w-width)/2:l.align==='right'?l.w-width:0);
-            adjusted={...l,x:x+dx,y:l.y+dy,w:width};
-          }else{
-            const canvas=MatchupTemplate.canvas();canvas.getContext('2d').drawImage(l.canvas,dx,dy);
-            adjusted={...l,canvas,box:l.box.map((v,i)=>v+(i%2?dy:dx))};
-          }
-        }
-        // Center marks use the panel interior for text and the intended logo anchor for images.
-        let center=l.type==='image'?[(ink[0]+ink[2])/2,(ink[1]+ink[3])/2]:[(region[0]+region[2])/2,(region[1]+region[3])/2];
-        if(template==='hardwood'&&l.name==='visitor_logo')center=[414,540];
-        if(template==='hardwood'&&l.name==='home_logo')center=[1506,540];
-        items.push({name:l.name,key,region,center,ink:ink.map((v,i)=>v+(i%2?dy:dx)),offset:[dx,dy],baseInk:ink});
-        return adjusted;
-      });
+      const result=compose(base,template,identities,saved);items=result.items;
       if(!items.some(i=>i.name===selected))selected='';
-      return layers;
+      return result.layers;
     }
     function updateControls(){
       const options=items.map(i=>i.name).join('|');
@@ -171,7 +176,10 @@ window.MatchupLayout = (() => {
     $('layout-reset-all').addEventListener('click',()=>{remember();for(const key of Object.keys(saved))if(key.startsWith(template+':'))delete saved[key];onChange();saveSoon();});
     $('adjust-layout').addEventListener('change',()=>{draw();if(enabled())$('layout-controls').scrollIntoView({block:'nearest'});});
     new ResizeObserver(draw).observe(overlay.parentElement);
-    return {setScene,apply,draw,load(value){saved=clean(value);history.clear();onChange();},get items(){return items;}};
+    return {setScene,apply,draw,snapshot(){return clean(Object.fromEntries(Object.entries(saved).filter(([key])=>key.startsWith(template+':'))));},restore(value,id){
+      endDrag();for(const key of Object.keys(saved))if(key.startsWith(id+':'))delete saved[key];
+      Object.assign(saved,clean(value));history.clear();selected='';
+    },load(value){saved=clean(value);history.clear();onChange();},get items(){return items;}};
   }
-  return {create};
+  return {create,compose};
 })();

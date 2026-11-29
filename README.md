@@ -97,3 +97,14 @@ Text and TMS adjustments are saved per template. School-logo adjustments are sav
 The desktop app stores offsets in its local application-data layouts.json, independently of its local server port. Browser development uses localStorage. Text changes automatically clamp existing offsets to the new text bounds. All four export formats use the adjusted layers; editor outlines never export. Backplate-only mode disables the layout overlay.
 
 Run `python tools/review_layout.py` against the development server to check scaled mouse dragging, keyboard nudges, all ten templates' boundaries, reload persistence, swaps, resets and adjusted PNG/JPG/GTZIP/PSD outputs.
+
+
+## Saved batches
+
+Use the Saved Matchups panel above the template selector. Give the batch a name, set up a game, and click Save matchup. The game stays open; choose New matchup for the next one. New matchup retains the template and competition but clears teams, date/time, venue and current-template layout offsets. Click a queue thumbnail to reopen a game, then Update matchup. Duplicate adds an independent copy to the queue; Remove removes that saved entry. Unsaved editor changes prompt before opening another game or batch.
+
+Each saved matchup embeds both logos, the TMS image, Jackson's alternate if applicable, optical framing metadata, colors, text, template choice and layout offsets. Later edits do not change saved snapshots until Update matchup is clicked. Named batches save automatically when saving/updating a matchup, renaming, duplicating or removing. Saved batches reopen through the Batch dropdown and survive app restarts. The desktop stores atomic JSON files under `%LOCALAPPDATA%/Matchup Maker/batches`; browser development uses IndexedDB. A batch holds up to 200 games. Templates/fonts come from the installed app; future template design updates apply when saved games are rendered again.
+
+Export all exports saved snapshots, excluding unsaved editor changes and all adjustment/safe-area guides. Select any combination of PNG, JPG, GTZIP and PSD and choose a folder. Each export creates a new dated batch subfolder; numbered filenames contain the date, competition and opponents. The current editor is not changed. Cancel stops after the current file; completed files remain available. Errors identify which files failed and other files continue exporting. In desktop mode, a single native folder picker replaces individual Save As dialogs. Browser mode requires a browser with the File System Access directory picker (such as desktop Chrome).
+
+`python tools/review_batches.py` checks independent layout snapshots, save/update/duplicate/remove, named batches, reload persistence, four-format export and preservation of the open editor. `python -m unittest discover -s tests` also covers atomic batch storage and export-folder restrictions.

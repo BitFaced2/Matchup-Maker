@@ -11,13 +11,39 @@ import re
 import threading
 
 from launch import Handler, ROOT
+from batch_store import BatchStore
 
-VERSION = '0.1.13'
+VERSION = '0.2.0'
 APP_DATA = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Matchup Maker'
 
 
 class Preferences:
     """Expose bounded template/layout preferences, never arbitrary filesystem access."""
+    def __init__(self):
+        self.batches = BatchStore(APP_DATA / 'batches')
+
+    def list_batches(self):
+        return self.batches.list()
+
+    def load_batch(self, batch_id):
+        return self.batches.load(batch_id)
+
+    def save_batch(self, data):
+        self.batches.save(data)
+
+    def begin_batch_export(self, name):
+        import webview
+        folders = webview.windows[0].create_file_dialog(webview.FileDialog.FOLDER)
+        if not folders:
+            return None
+        return self.batches.begin_export(folders[0], name)
+
+    def write_batch_export(self, token, name, encoded):
+        return self.batches.write_export(token, name, encoded)
+
+    def end_batch_export(self, token):
+        self.batches.end_export(token)
+
     @staticmethod
     def validate_layout(layout):
         if not isinstance(layout, dict) or len(layout) > 2000:
@@ -96,7 +122,7 @@ def main():
         server.daemon_threads = True
         thread = threading.Thread(target=server.serve_forever, daemon=True)
         thread.start()
-        url = f'http://127.0.0.1:{server.server_port}'
+        url = f'http://127.0.0.1:{server.server_port}/?desktop=1'
         webview.settings['ALLOW_DOWNLOADS'] = True
         webview.settings['ALLOW_FILE_URLS'] = False
         webview.settings['OPEN_DEVTOOLS_IN_DEBUG'] = False

@@ -27,3 +27,15 @@
 }
 
 .view-options button{font-size:11px;padding:6px 10px}
+
+.batch-panel{border-bottom:1px solid #354354;padding-bottom:20px;margin-bottom:24px}
+.batch-panel>.section-label{margin-bottom:14px}.batch-actions{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+.batch-actions button,.batch-panel button{font-size:11px;padding:8px 10px}
+#match-save{width:100%;margin-bottom:8px}#batch-queue{max-height:260px;overflow-y:auto}
+.batch-game{padding:8px 0;border-top:1px solid #354354}.batch-game.active{border-left:3px solid #eeb574;padding-left:6px}
+.batch-open{display:flex;align-items:center;gap:8px;width:100%;white-space:normal;text-align:left;padding:5px!important}
+.batch-open img{width:86px;height:49px;object-fit:contain}.batch-open span{min-width:0;overflow-wrap:anywhere}.batch-open small{display:block;color:#a8b5c4;margin-top:4px}
+.batch-game .batch-actions{margin:6px 0 0}.batch-game .batch-actions button{padding:4px 8px;font-size:10px}
+#batch-export-dialog{background:#111923;color:#edf2f7;border:1px solid #52677c;border-radius:10px;width:min(540px,90vw);padding:24px}
+#batch-export-dialog::backdrop{background:#000a}.batch-formats{display:flex;gap:20px;margin:22px 0}.batch-formats label{display:flex;align-items:center;gap:6px;margin:0}.batch-formats input{width:auto;margin:0}
+#batch-export-status{font-size:12px;white-space:pre-line;overflow-wrap:anywhere;max-height:220px;overflow-y:auto}#batch-progress{width:100%}

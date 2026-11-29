@@ -1,0 +1,87 @@
+"""Save/reopen real browser batches and export snapshots without touching the editor."""
+import base64
+import json
+from pathlib import Path
+from PIL import Image, ImageChops, ImageStat
+from playwright.sync_api import sync_playwright
+
+OUT=Path(__file__).resolve().parents[1]/'exports'/'batches'
+
+
+def main():
+    OUT.mkdir(parents=True,exist_ok=True)
+    with sync_playwright() as p:
+        browser=p.chromium.launch(executable_path=r'C:\Program Files\Google\Chrome\Application\chrome.exe',headless=True)
+        page=browser.new_page(viewport={'width':1500,'height':1000})
+        errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
+        page.on('dialog',lambda d:d.accept('Second batch') if d.type=='prompt' else d.accept())
+        page.goto('http://127.0.0.1:8764');page.evaluate('MatchupBatch.initialized')
+        page.select_option('#template-select','hardwood')
+        page.fill('#batch-name','Weekly games');page.locator('#batch-name').press('Tab')
+        page.check('#adjust-layout');page.select_option('#layout-element','visitor_logo')
+        page.fill('#layout-x','25');page.locator('#layout-x').press('Tab')
+        page.fill('#date','MONDAY, NOVEMBER 30');page.fill('#time','7:00 PM')
+        page.click('#match-save');page.wait_for_function("document.querySelectorAll('.batch-game').length===1")
+        first_id=page.locator('.batch-open').get_attribute('data-game')
+        batch_id=page.input_value('#batch-select')
+        expected=page.evaluate('T.draw(T.canvas(),current).toDataURL()')
+        (OUT/'expected-first.png').write_bytes(base64.b64decode(expected.split(',')[1]))
+        page.click('#match-new')
+        assert page.input_value('#awayName')==''
+        page.select_option('#awaySchool','jackson');page.wait_for_function("document.getElementById('awayName').value==='Jackson' && assetLoads===0")
+        page.select_option('#homeSchool','wellston');page.wait_for_function("document.getElementById('homeName').value==='Wellston' && assetLoads===0")
+        page.select_option('#category','BOYS BASKETBALL')
+        page.fill('#date','FRIDAY, DECEMBER 4')
+        page.select_option('#layout-element','visitor_logo')
+        page.fill('#layout-x','-20');page.locator('#layout-x').press('Tab')
+        page.click('#match-save');page.wait_for_function("document.querySelectorAll('.batch-game').length===2")
+        second_id=page.locator('.batch-open').nth(1).get_attribute('data-game')
+        page.click(f'[data-game="{first_id}"]')
+        page.wait_for_function("layoutEditor.items.find(i=>i.name==='visitor_logo').offset[0]===25")
+        actual=page.evaluate('T.draw(T.canvas(),current).toDataURL()')
+        (OUT/'actual-first.png').write_bytes(base64.b64decode(actual.split(',')[1]))
+        diff=ImageChops.difference(Image.open(OUT/'actual-first.png').convert('RGB'),Image.open(OUT/'expected-first.png').convert('RGB'))
+        assert max(hi for _,hi in diff.getextrema())<=1
+        page.fill('#time','7:30 PM');page.click('#match-save')
+        page.wait_for_function("document.getElementById('match-state').textContent==='Saved matchup open'")
+        assert page.locator('.batch-game').count()==2
+        # Revert the update so exact output comparison below is meaningful.
+        page.fill('#time','7:00 PM');page.click('#match-save')
+        page.wait_for_function("document.getElementById('match-state').textContent==='Saved matchup open'")
+        page.locator('.batch-game').nth(0).get_by_text('Duplicate',exact=True).click()
+        page.wait_for_function("document.querySelectorAll('.batch-game').length===3")
+        page.locator('.batch-game').nth(2).get_by_text('Remove',exact=True).click()
+        page.wait_for_function("document.querySelectorAll('.batch-game').length===2")
+        page.click('#batch-new');page.wait_for_function("document.getElementById('batch-name').value==='Second batch'")
+        page.select_option('#batch-select',batch_id)
+        page.wait_for_function("document.querySelectorAll('.batch-game').length===2")
+        page.reload();page.evaluate('MatchupBatch.initialized')
+        page.select_option('#batch-select',batch_id)
+        page.wait_for_function("document.querySelectorAll('.batch-game').length===2")
+        page.click(f'[data-game="{second_id}"]')
+        page.wait_for_function("layoutEditor.items.find(i=>i.name==='visitor_logo').offset[0]===-20")
+        assert page.input_value('#category')=='BOYS BASKETBALL'
+        # Mock only the directory picker/writes; real format generation still runs.
+        def write_file(data):
+            (OUT/data['name']).write_bytes(base64.b64decode(data['data']))
+        page.expose_function('testWriteFile',write_file)
+        page.evaluate('''()=>{window.showDirectoryPicker=async()=>({name:'test',getDirectoryHandle:async()=>({getFileHandle:async name=>({createWritable:async()=>({write:async blob=>{const data=await new Promise(r=>{const f=new FileReader();f.onload=()=>r(f.result.split(',')[1]);f.readAsDataURL(blob)});await window.testWriteFile({name,data});},close:async()=>{},abort:async()=>{}})})})});}''')
+        before=page.evaluate('MatchupBatch.capture()')
+        page.click('#batch-export')
+        for kind in ['jpg','gtzip','psd']:page.check(f'.batch-formats input[value="{kind}"]')
+        page.click('#batch-export-start')
+        page.wait_for_function("document.getElementById('batch-export-status').textContent.startsWith('Finished: 8 of 8')",timeout=120000)
+        assert page.evaluate('MatchupBatch.capture()')==before
+        output=next(OUT.glob('001_*.png'))
+        diff=ImageChops.difference(Image.open(output).convert('RGB'),Image.open(OUT/'expected-first.png').convert('RGB'))
+        # Chromium may change edge antialiasing after a reload/GPU readback.
+        assert max(ImageStat.Stat(diff).mean)<.1
+        for extension in ['png','jpg','gtzip','psd']:assert len(list(OUT.glob('00*.'+extension)))==2
+        page.click('#batch-export-cancel');page.screenshot(path=str(OUT/'queue.png'))
+        assert not errors,errors
+        (OUT/'validation.json').write_text(json.dumps({'independent_layouts':True,'reload':True,'update_duplicate_remove':True,'named_batches':True,'formats':['png','jpg','gtzip','psd'],'export_preserves_editor':True}))
+        browser.close()
+    print('Passed: saved snapshots, independent positions, update/duplicate/remove, named batches, reload and eight batch exports.')
+
+
+if __name__=='__main__':main()
