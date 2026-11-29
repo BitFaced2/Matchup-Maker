@@ -214,6 +214,11 @@ window.MatchupTemplate = (() => {
     const bg={type:'image',name:'backplate',canvas:hardwoodBackplate()};
     const division=competitionLabel(s.category),divisionColor=division==='GIRLS'?'#f5a1c7':'#80bcff';
     const sportText=(name,value,x,y,w,size,color='#fff7e9',align='center')=>text(name,value,x,y,w,size,color,align,400,'Impact');
+    const venueText=sportText('event_venue',s.venue.toUpperCase(),0,977,1400,32,'#fff1d3');
+    probe.font=`${venueText.weight} ${venueText.size}px ${venueText.font}`;
+    const venueWidth=Math.max(360,Math.min(1500,Math.ceil(probe.measureText(venueText.value).width)+112));
+    const venueLeft=960-venueWidth/2;
+    venueText.x=venueLeft+24;venueText.w=venueWidth-48;
     const accents=imageLayer('team_panels',c=>{
       const header=c.createLinearGradient(64,54,1856,240);header.addColorStop(0,'#162c37');header.addColorStop(1,'#07121c');
       c.save();c.shadowColor='#07121c90';c.shadowBlur=24;c.shadowOffsetY=10;
@@ -222,7 +227,15 @@ window.MatchupTemplate = (() => {
       poly(c,[[1370,74],[1832,74],[1832,208],[1332,208]],divisionColor);
       for(let i=0;i<3;i++)poly(c,[[1290+i*20,93],[1298+i*20,93],[1274+i*20,189],[1266+i*20,189]],divisionColor+'80');
       c.fillStyle='#101e29f5';c.fillRect(64,900,1792,126);line(c,64,900,1856,900,'#f5e0b65c',2);
-      line(c,960,919,960,971,'#fff5db40');
+      line(c,960,919,960,958,'#fff5db40');
+      if(venueText.value){
+        // Venue plate holds centered editable text between short accent rules.
+        const right=venueLeft+venueWidth;
+        line(c,104,995,venueLeft-24,995,'#e9c58d65',2);line(c,right+24,995,1816,995,'#e9c58d65',2);
+        const badge=c.createLinearGradient(0,969,0,1020);badge.addColorStop(0,'#344653');badge.addColorStop(1,'#152531');
+        poly(c,[[venueLeft+14,969],[right,969],[right-14,1020],[venueLeft,1020]],badge);
+        line(c,venueLeft+14,969,right,969,'#efd3a4',2);line(c,venueLeft,1020,right-14,1020,'#e9c58d85',2);
+      }
       // Logo centers share the free-throw-circle centers, on the court midline.
       for(const [x,color,img] of [[414,s.awayColor,s.awayLogo],[1506,s.homeColor,s.homeLogo]]){
         let glow=c.createRadialGradient(x,540,140,x,540,310);glow.addColorStop(0,color+'48');glow.addColorStop(1,color+'00');c.fillStyle=glow;c.fillRect(x-310,260,620,560);
@@ -233,7 +246,11 @@ window.MatchupTemplate = (() => {
         c.strokeStyle=color;c.lineWidth=10;c.beginPath();c.arc(x,540,205,0,Math.PI*2);c.stroke();
         c.strokeStyle='#ffffffa0';c.lineWidth=3;c.beginPath();c.arc(x,540,218,-2.7,-1.3);c.stroke();
         const left=x<960?80:1040;
-        poly(c,[[left,786],[left+800,786],[left+778,880],[left,880]],'#0d1b27f5');
+        c.save();c.shadowColor='#060e17aa';c.shadowBlur=14;c.shadowOffsetY=7;
+        const plate=c.createLinearGradient(0,786,0,880);plate.addColorStop(0,'#334753');plate.addColorStop(.18,'#1c303e');plate.addColorStop(.65,'#101e2c');plate.addColorStop(1,'#081421');
+        poly(c,[[left,786],[left+800,786],[left+778,880],[left,880]],plate);c.restore();
+        poly(c,[[left+12,788],[left+797,788],[left+793,796],[left+12,796]],'#e1edee35');
+        poly(c,[[left+795,796],[left+800,786],[left+778,880],[left+774,873]],'#91a4af80');
         poly(c,[[left,786],[left+12,786],[left+12,880],[left,880]],color);
         line(c,left+12,786,left+800,786,'#fff4dbad',2);
         line(c,left+40,880,left+740,880,color,5);
@@ -248,7 +265,7 @@ window.MatchupTemplate = (() => {
       centeredText('versus','VS',960,540,124,49,'#fff3dc'),
       text('game_date',s.date.toUpperCase(),120,922,760,36),
       sportText('tipoff_time',s.time.toUpperCase(),1040,914,760,52),
-      text('event_venue',s.venue.toUpperCase(),160,986,1600,23,'#e9c58d')];
+      venueText];
   }
   function pulseScene(s){
     const bg=imageLayer('backplate',c=>{
