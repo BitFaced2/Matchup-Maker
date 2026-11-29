@@ -88,7 +88,7 @@ Hardwood supports per-school optical logo framing through catalog logo_placement
 
 ## Fine-tuning the layout
 
-Turn on **Adjust layout** beneath the preview. Click and drag any text, the TMS logo, or a team logo. Dashed outlines show the movement areas; the selected element has a gold outline. Text remains inside its panel, and each logo has a separate area between surrounding panels. The court, rings, panels and decorative artwork stay fixed.
+Turn on **Adjust layout** beneath the preview. Click and drag any text, the TMS logo, or a team logo. Only the selected element shows its dashed movement area and gold outline. Faint horizontal and vertical guides mark the center of its panel or logo anchor and brighten near alignment. Click empty space to clear the selection and all adjustment guides; click an element to select it again. These guides do not snap movement or appear in exports. Text remains inside its panel, and each logo has a separate area between surrounding panels. The court, rings, panels and decorative artwork stay fixed.
 
 Use the element dropdown in the left settings panel to select small items. Horizontal and vertical offsets are measured in the original 1920 x 1080 canvas pixels. With the preview focused, arrow keys nudge one pixel and Shift + arrow nudges ten. Reset selected element restores that item; Reset layout to default beneath the preview clears all position adjustments for that template, keeping the selected teams and game details. Ctrl+Z or the Undo button reverses layout moves and resets. A complete drag is one undo step; history is kept per template for the current session (up to 100 changes). Text fields retain their normal text-editing undo. Escape exits adjustment mode.
 
