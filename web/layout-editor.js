@@ -145,10 +145,26 @@ window.MatchupLayout = (() => {
     overlay.addEventListener('pointerdown',e=>{
       if(e.button!==0)return;const p=point(e),padding=6*1920/overlay.getBoundingClientRect().width;
       const item=[...items].reverse().find(i=>p[0]>=i.ink[0]-padding&&p[0]<=i.ink[2]+padding&&p[1]>=i.ink[1]-padding&&p[1]<=i.ink[3]+padding);
-      if(!item){deselect();return;}e.preventDefault();selected=item.name;drag={point:p,offset:item.offset.slice(),pointer:e.pointerId};overlay.setPointerCapture(e.pointerId);overlay.focus({preventScroll:true});draw();
+      if(!item){deselect();return;}e.preventDefault();selected=item.name;drag={point:p,last:p,offset:item.offset.slice(),pointer:e.pointerId,axis:null};overlay.setPointerCapture(e.pointerId);overlay.focus({preventScroll:true});draw();
     });
-    overlay.addEventListener('pointermove',e=>{if(!drag)return;const p=point(e);move(drag.offset[0]+p[0]-drag.point[0],drag.offset[1]+p[1]-drag.point[1]);});
-    function endDrag(){if(!drag)return;drag=null;clearTimeout(saveTimer);persist();}
+    function dragTo(p,shift){
+      if(!drag)return;drag.last=p;
+      let dx=p[0]-drag.point[0],dy=p[1]-drag.point[1];
+      if(shift){
+        // Ignore tiny pointer jitter, then keep the first dominant axis until Shift is released.
+        const threshold=3*1920/(overlay.getBoundingClientRect().width||1920);
+        if(!drag.axis&&Math.max(Math.abs(dx),Math.abs(dy))>=threshold)drag.axis=Math.abs(dx)>=Math.abs(dy)?'x':'y';
+        if(!drag.axis)return;
+        if(drag.axis==='x')dy=0;else dx=0;
+      }else drag.axis=null;
+      overlay.style.cursor=drag.axis==='x'?'ew-resize':drag.axis==='y'?'ns-resize':'';
+      move(drag.offset[0]+dx,drag.offset[1]+dy);
+    }
+    overlay.addEventListener('pointermove',e=>{if(drag&&e.pointerId===drag.pointer)dragTo(point(e),e.shiftKey);});
+    // Shift can be pressed or released halfway through a drag without another mouse movement.
+    overlay.addEventListener('keydown',e=>{if(drag&&e.key==='Shift'){e.preventDefault();dragTo(drag.last,true);}});
+    overlay.addEventListener('keyup',e=>{if(drag&&e.key==='Shift'){e.preventDefault();dragTo(drag.last,false);}});
+    function endDrag(){if(!drag)return;drag=null;overlay.style.cursor='';clearTimeout(saveTimer);persist();}
     overlay.addEventListener('pointerup',endDrag);overlay.addEventListener('pointercancel',endDrag);overlay.addEventListener('lostpointercapture',endDrag);
     overlay.addEventListener('keydown',e=>{
       const item=items.find(i=>i.name===selected),directions={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]},d=directions[e.key];
