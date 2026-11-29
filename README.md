@@ -21,7 +21,7 @@ Ten basketball templates include original backplates, independently generated te
 | Classic | The original two-panel layout, formerly called Hardwood. |
 | Baseline | Light editorial layout with stacked teams and large left-aligned names. |
 | Fastbreak | Bold diagonal split, large logos, and a light information strip. |
-| Hardwood | Lit maple court with glossy reflections, condensed sports typography, prominent teal GIRLS / amber BOYS badges, and logos centered on the free-throw circles. |
+| Hardwood | Lit maple court with glossy reflections, condensed sports typography, prominent pink GIRLS / blue BOYS badges, and logos centered on the free-throw circles. |
 | Pulse | Bold broadcast panels, oversized typography, and crisp monochrome framing. |
 | Alloy | Metallic bevels, angular team plates, and a recessed central seam. |
 | Orbit | Illuminated team rings, a perspective grid, and a futuristic arena halo. |
@@ -83,3 +83,5 @@ Build the Windows app with `powershell -ExecutionPolicy Bypass -File tools/build
 For packaged-window testing, set `MATCHUP_MAKER_DEBUG_PORT` before launching the executable and connect Playwright over CDP. Reset `Browser.setDownloadBehavior` to `default` before testing native Save As dialogs; Playwright otherwise intercepts those downloads. Do not enable the debugging port for ordinary use. Native testing covered all ten template previews, all four export formats, save cancellation, single-instance behavior, and server shutdown.
 
 Jackson uses a derived red logo on Baseline and Courtline and its supplied white logo on other templates. This automatic alternate applies only to the Jackson library logo; uploaded logos remain unchanged. The recoloring source and method are recorded in `docs/logo-sources.json`.
+
+Hardwood supports per-school optical logo framing through catalog logo_placement metadata. Montgomery County centers its M while letting its feather extend beyond the ring. Placement follows the library logo when teams are swapped; uploaded logos use normal framing. PNG, JPG, GTZIP and PSD retain the complete artwork bounds.

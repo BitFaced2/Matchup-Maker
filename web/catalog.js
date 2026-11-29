@@ -523,7 +523,10 @@ window.SCHOOL_CATALOG = [
     "name": "Montgomery County",
     "primary_color": "#212B8C",
     "secondary_color": "#D5212D",
-    "logo": "assets/schools/Montgomery_County.png"
+    "logo": "assets/schools/Montgomery_County.png",
+    "logo_placement": {
+      "hardwood": { "anchorX": 0.43, "anchorY": 0.75, "scale": 1.1 }
+    }
   },
   {
     "id": "lexington_christian",

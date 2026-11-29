@@ -3,6 +3,8 @@ const fields=['awayName','homeName','awayColor','homeColor','category','date','t
 const state={awayLogo:null,homeLogo:null,brand:null};let current=[];
 // Alternate belongs to the loaded library image, so swaps retain it and uploads do not.
 const lightLogoVariants=new WeakMap();
+// Optical framing follows the library image through swaps, never a typed school name.
+const logoPlacements=new WeakMap();
 const lightLogoTemplates=new Set(['baseline','courtline']);
 let activeTemplate='classic';
 try{let saved=localStorage.getItem('mm.template');if(saved==='after-hours')saved='hardwood';if(T.templates.some(t=>t.id===saved))activeTemplate=saved;}catch{}
@@ -23,6 +25,7 @@ function render(){
  for(const f of fields)state[f]=$(f).value;
  for(const side of ['away','home']){const select=$(side+'School');if(select){const school=(window.SCHOOL_CATALOG||[]).find(s=>s.name.toLowerCase()===state[side+'Name'].toLowerCase());select.value=school?school.id:'';}}
  const sceneState={...state};
+ for(const side of ['away','home'])sceneState[side+'LogoPlacement']=logoPlacements.get(state[side+'Logo'])?.[activeTemplate];
  if(lightLogoTemplates.has(activeTemplate)){
   for(const side of ['away','home']){const logo=state[side+'Logo'];if(logo&&lightLogoVariants.has(logo))sceneState[side+'Logo']=lightLogoVariants.get(logo);}
  }
@@ -34,6 +37,7 @@ function render(){
 async function loadImage(url){const im=new Image();im.src=url;await im.decode();return im;}
 async function loadSchoolLogo(school){
  const logo=school.logo?await loadImage(school.logo):null;
+ if(logo&&school.logo_placement)logoPlacements.set(logo,school.logo_placement);
  if(logo&&school.id==='jackson'&&school.logo_light){lightLogoVariants.set(logo,await loadImage(school.logo_light));}
  return logo;
 }

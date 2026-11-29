@@ -81,7 +81,16 @@ window.MatchupTemplate = (() => {
   function teams(s,boxes){
     const layers=[];
     for(const [role,side,box] of [['visitor','away',boxes[0]],['home','home',boxes[1]]]){
-      layers.push(fittedImage(role+'_logo',s[side+'Logo'],box));
+      const img=s[side+'Logo'],placement=s[side+'LogoPlacement'];
+      let artworkBox=box;
+      if(img&&placement){
+        const k=Math.min((box[2]-box[0])/img.width,(box[3]-box[1])/img.height)*placement.scale;
+        const width=img.width*k,height=img.height*k;
+        const left=(box[0]+box[2])/2-width*placement.anchorX,top=(box[1]+box[3])/2-height*placement.anchorY;
+        // Keep the whole image rectangle for GT replacement and PSD layers; no circle clipping.
+        artworkBox=[Math.floor(left),Math.floor(top),Math.ceil(left+width),Math.ceil(top+height)];
+      }
+      layers.push(fittedImage(role+'_logo',img,artworkBox));
       if(!s[side+'Logo'])layers.push(text(role+'_initials',initials(s[side+'Name']),box[0],box[1]+(box[3]-box[1])/2-56,box[2]-box[0],100,s[side+'Color']));
     }
     return layers;
@@ -203,7 +212,7 @@ window.MatchupTemplate = (() => {
   }
   function hardwoodScene(s){
     const bg={type:'image',name:'backplate',canvas:hardwoodBackplate()};
-    const division=competitionLabel(s.category),divisionColor=division==='GIRLS'?'#72eee0':'#ffbf54';
+    const division=competitionLabel(s.category),divisionColor=division==='GIRLS'?'#f5a1c7':'#80bcff';
     const sportText=(name,value,x,y,w,size,color='#fff7e9',align='center')=>text(name,value,x,y,w,size,color,align,400,'Impact');
     const accents=imageLayer('team_panels',c=>{
       const header=c.createLinearGradient(64,54,1856,240);header.addColorStop(0,'#162c37');header.addColorStop(1,'#07121c');
