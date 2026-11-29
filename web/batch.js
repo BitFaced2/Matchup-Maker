@@ -64,7 +64,7 @@ window.MatchupBatch=(()=>{
   if(!ready||suppress||!different)return;dirty=true;updateEditorLabel();
  }
  function updateEditorLabel(){
-  $('match-save').textContent=editing?'Update matchup':'Save matchup';
+  $('match-save').textContent='Save matchup';
   $('match-state').textContent=dirty?'Unsaved changes':editing?'Saved matchup open':'New matchup';
  }
  function canLeave(){return !dirty||confirm('This matchup has unsaved changes. Discard them and continue?');}

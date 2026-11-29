@@ -1,4 +1,4 @@
-#define AppVersion "0.2.2"
+#define AppVersion "0.2.3"
 [Setup]
 AppId={{5948E1FC-CC1A-438A-A1BF-4B58EA47E116}
 AppName=Matchup Maker
