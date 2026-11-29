@@ -25,3 +25,5 @@
   .export-buttons{margin-top:0}
   .status{flex:none;margin:0;max-height:80px;overflow-y:auto;overflow-wrap:anywhere}
 }
+
+.view-options button{font-size:11px;padding:6px 10px}

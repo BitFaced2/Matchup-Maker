@@ -32,6 +32,7 @@ window.MatchupLayout = (() => {
   function create({onChange}){
     const $=id=>document.getElementById(id),overlay=$('layout-overlay'),picker=$('layout-element');
     let saved={},base=[],items=[],template='',identities={},selected='',drag=null,saveTimer,writeQueue=Promise.resolve();
+    const history=new Map();
     try{saved=clean(JSON.parse(localStorage.getItem(storageKey)));}catch{}
     const enabled=()=>$('adjust-layout').checked&&!$('backplate').checked;
     function persist(){
@@ -39,6 +40,16 @@ window.MatchupLayout = (() => {
       if(window.pywebview?.api){const snapshot=JSON.parse(JSON.stringify(saved));writeQueue=writeQueue.then(()=>window.pywebview.api.set_layout(snapshot)).catch(()=>{$('status').textContent='Layout changed, but could not save it for next time.';});}
     }
     function saveSoon(){clearTimeout(saveTimer);saveTimer=setTimeout(persist,180);}
+    function remember(){
+      const stack=history.get(template)||[];
+      stack.push(Object.fromEntries(Object.entries(saved).filter(([key])=>key.startsWith(template+':')).map(([key,value])=>[key,value.slice()])));
+      if(stack.length>100)stack.shift();history.set(template,stack);
+    }
+    function undo(){
+      endDrag();const previous=history.get(template)?.pop();if(!previous)return;
+      for(const key of Object.keys(saved))if(key.startsWith(template+':'))delete saved[key];
+      Object.assign(saved,previous);onChange();clearTimeout(saveTimer);persist();
+    }
     function keyFor(l){
       const role=l.name.startsWith('visitor_')?'away':l.name.startsWith('home_')?'home':null;
       // Each school's logo corrections follow the artwork, including when sides are swapped.
@@ -83,7 +94,9 @@ window.MatchupLayout = (() => {
         const input=$('layout-'+axis);input.disabled=!item;
         if(item){input.min=Math.ceil(item.region[index]-item.baseInk[index]);input.max=Math.floor(item.region[index+2]-item.baseInk[index+2]);if(document.activeElement!==input)input.value=Math.round(item.offset[index]*10)/10;}
       }
-      $('layout-reset').disabled=!item;
+      $('layout-reset').disabled=!item||!saved[item.key];
+      $('layout-undo').disabled=!history.get(template)?.length;
+      $('layout-reset-all').disabled=!Object.keys(saved).some(key=>key.startsWith(template+':'));
     }
     function draw(){
       const active=enabled();overlay.hidden=!active;$('layout-controls').hidden=!active;$('adjust-layout').disabled=$('backplate').checked;
@@ -98,7 +111,10 @@ window.MatchupLayout = (() => {
     }
     function move(x,y){
       const item=items.find(i=>i.name===selected);if(!item)return;
-      saved[item.key]=[clamp(x,item.region[0]-item.baseInk[0],item.region[2]-item.baseInk[2]),clamp(y,item.region[1]-item.baseInk[1],item.region[3]-item.baseInk[3])];
+      const next=[clamp(x,item.region[0]-item.baseInk[0],item.region[2]-item.baseInk[2]),clamp(y,item.region[1]-item.baseInk[1],item.region[3]-item.baseInk[3])];
+      if(next.every((v,i)=>v===item.offset[i]))return;
+      if(!drag||!drag.recorded){remember();if(drag)drag.recorded=true;}
+      saved[item.key]=next;
       onChange();saveSoon();
     }
     const point=e=>{const r=overlay.getBoundingClientRect();return [(e.clientX-r.left)*1920/r.width,(e.clientY-r.top)*1080/r.height];};
@@ -120,11 +136,19 @@ window.MatchupLayout = (() => {
       const item=items.find(i=>i.name===selected),value=Number(e.target.value);if(!item||!Number.isFinite(value))return;
       const offset=item.offset.slice();offset[index]=value;move(...offset);e.target.value=Math.round(items.find(i=>i.name===selected).offset[index]*10)/10;
     });
-    $('layout-reset').addEventListener('click',()=>{const item=items.find(i=>i.name===selected);if(item)delete saved[item.key];onChange();saveSoon();});
-    $('layout-reset-all').addEventListener('click',()=>{for(const key of Object.keys(saved))if(key.startsWith(template+':'))delete saved[key];onChange();saveSoon();});
+    $('layout-undo').addEventListener('click',undo);
+    document.addEventListener('keydown',e=>{
+      if(!(e.ctrlKey||e.metaKey)||e.altKey||e.shiftKey||e.key.toLowerCase()!=='z')return;
+      const target=e.target,offsetField=['layout-x','layout-y'].includes(target.id);
+      // Keep normal text-editing undo in team names, dates and other form fields.
+      if(!offsetField&&(target.isContentEditable||target.closest('input:not([type=checkbox]),textarea')))return;
+      e.preventDefault();if(offsetField){target.blur();overlay.focus({preventScroll:true});}undo();
+    });
+    $('layout-reset').addEventListener('click',()=>{const item=items.find(i=>i.name===selected);if(!item||!saved[item.key])return;remember();delete saved[item.key];onChange();saveSoon();});
+    $('layout-reset-all').addEventListener('click',()=>{remember();for(const key of Object.keys(saved))if(key.startsWith(template+':'))delete saved[key];onChange();saveSoon();});
     $('adjust-layout').addEventListener('change',()=>{draw();if(enabled())$('layout-controls').scrollIntoView({block:'nearest'});});
     new ResizeObserver(draw).observe(overlay.parentElement);
-    return {setScene,apply,draw,load(value){saved=clean(value);onChange();},get items(){return items;}};
+    return {setScene,apply,draw,load(value){saved=clean(value);history.clear();onChange();},get items(){return items;}};
   }
   return {create};
 })();

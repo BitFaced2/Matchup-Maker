@@ -52,7 +52,7 @@ def main():
                     assert all(item['ink'][i]>=item['region'][i]-.01 for i in [0,1]),(template,item)
                     assert all(item['ink'][i]<=item['region'][i]+.01 for i in [2,3]),(template,item)
                 page.click('#layout-reset')
-            page.click('#layout-reset-all')
+            if page.locator('#layout-reset-all').is_enabled():page.click('#layout-reset-all')
         page.select_option('#template-select','hardwood')
         for name,x,y in [('visitor_logo',24,-20),('home_logo',-12,8),('brand_logo',8,6),('competition',-20,8),('visitor_name',24,3),('event_venue',8,3)]:
             page.select_option('#layout-element',name)
