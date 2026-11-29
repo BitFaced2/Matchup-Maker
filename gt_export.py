@@ -79,7 +79,7 @@ def build_gtzip(payload):
                 raise ValueError('Invalid text color')
             tb = ET.SubElement(comp, 'TextBlock', Name=name,
                 Dimensions=f"{item['w']},{item['h']},0", Location=f"{item['x']},{item['y']},0",
-                Text=value, FontFamily='Arial', FontSize=str(item['size']), FontWeight='Bold',
+                Text=value, FontFamily='Impact' if item.get('font') == 'Impact' else 'Arial', FontSize=str(item['size']), FontWeight='Normal' if item.get('weight', 700) < 700 else 'Bold',
                 TextAlign={'left':'Left', 'center':'Center', 'right':'Right'}[item['align']],
                 VerticalAlign='Top', TextWordWrapping='NoWrap', IgnoreOverhang='True')
             ET.SubElement(ET.SubElement(tb, 'TextBlock.Fill'), 'Brush', Color='#FF'+item['color'][1:])

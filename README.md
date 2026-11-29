@@ -21,7 +21,7 @@ Ten basketball templates include original backplates, independently generated te
 | Classic | The original two-panel layout, formerly called Hardwood. |
 | Baseline | Light editorial layout with stacked teams and large left-aligned names. |
 | Fastbreak | Bold diagonal split, large logos, and a light information strip. |
-| Hardwood | Warm maple planks, visible wood grain, and an overhead basketball court with team-color logo rings. |
+| Hardwood | Lit maple court with glossy reflections, condensed sports typography, prominent teal GIRLS / amber BOYS badges, and logos centered on the free-throw circles. |
 | Pulse | Bold broadcast panels, oversized typography, and crisp monochrome framing. |
 | Alloy | Metallic bevels, angular team plates, and a recessed central seam. |
 | Orbit | Illuminated team rings, a perspective grid, and a futuristic arena halo. |
@@ -37,7 +37,7 @@ Select each school, change names/colors/logos/details, then export PNG, JPG, GTZ
 
 ## Photoshop output
 
-**Export PSD** creates a 1920 × 1080 RGB document with separate named background, team artwork, TMS logo, school logos, and editable text layers. Text uses Arial Bold or Arial Black and preserves the fitted size and alignment from the selected template. Artwork and logos are pixel layers, not vector shapes or smart objects. Team-color artwork remains one combined layer; change team colors in Matchup Maker and export again for the most predictable result. Empty optional text is omitted. **Backplate only** exports a single-layer PSD.
+**Export PSD** creates a 1920 × 1080 RGB document with separate named background, team artwork, TMS logo, school logos, and editable text layers. Text uses Impact for Hardwood headlines, with Arial Bold or Arial Black elsewhere and preserves the fitted size and alignment from the selected template. Artwork and logos are pixel layers, not vector shapes or smart objects. Team-color artwork remains one combined layer; change team colors in Matchup Maker and export again for the most predictable result. Empty optional text is omitted. **Backplate only** exports a single-layer PSD.
 
 The file includes a composite matching the image export and cached pixels for each text layer. Photoshop may offer to update text layers when opening a generated PSD. Native text rendering can differ slightly from the browser, and replacement text may need resizing to fit. PSD export runs locally in the browser using the bundled [ag-psd library](https://github.com/Agamnentzar/ag-psd); Photoshop and Node.js are not required to create an export.
 

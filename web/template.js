@@ -45,10 +45,10 @@ window.MatchupTemplate = (() => {
   function logoLayer(img,x){let a=canvas(),c=a.getContext('2d');if(img){const scale=Math.min(276/img.width,276/img.height);c.drawImage(img,x-img.width*scale/2,454-img.height*scale/2,img.width*scale,img.height*scale);}return a;}
   function brandLayer(img){let a=canvas(),c=a.getContext('2d');if(img){const s=Math.min(156/img.width,112/img.height);c.drawImage(img,64+(156-img.width*s)/2,52+(112-img.height*s)/2,img.width*s,img.height*s);}else{c.fillStyle='#e6b678';c.font='900 58px Arial';c.fillText('MM',70,124);}line(c,254,63,254,153,'#a9b9c33b',2);return a;}
   const probe=canvas().getContext('2d');
-  function text(name,value,x,y,w,size,color='#f6f7f4',align='center',weight=700){
-    value=String(value||'').trim();probe.font=`${weight} ${size}px Arial`;
-    while(probe.measureText(value).width>w-12&&size>18){size-=1;probe.font=`${weight} ${size}px Arial`;}
-    return {type:'text',name,value,x,y,w,h:Math.ceil(size*1.3),size,color,align,weight,font:'Arial'};
+  function text(name,value,x,y,w,size,color='#f6f7f4',align='center',weight=700,font='Arial'){
+    value=String(value||'').trim();probe.font=`${weight} ${size}px ${font}`;
+    while(probe.measureText(value).width>w-12&&size>18){size-=1;probe.font=`${weight} ${size}px ${font}`;}
+    return {type:'text',name,value,x,y,w,h:Math.ceil(size*1.3),size,color,align,weight,font};
   }
   function centeredText(name,value,cx,cy,w,size,color){
     const layer=text(name,value,cx-w/2,0,w,size,color);
@@ -184,30 +184,61 @@ window.MatchupTemplate = (() => {
       c.restore();
     }
     c.restore();
-    const finish=c.createLinearGradient(0,0,W,H);finish.addColorStop(0,'#fff4d013');finish.addColorStop(.45,'#fff4d000');finish.addColorStop(1,'#6f3e151f');c.fillStyle=finish;c.fillRect(0,0,W,H);
+    // Glossy maple under overhead arena lights, with darker perimeter falloff.
+    let finish=c.createRadialGradient(960,510,140,960,540,1100);
+    finish.addColorStop(0,'#fff2c72b');finish.addColorStop(.48,'#75401912');finish.addColorStop(1,'#241507ab');
+    c.fillStyle=finish;c.fillRect(0,0,W,H);
+    c.save();c.globalCompositeOperation='screen';
+    for(const x of [360,1560]){
+      c.save();c.translate(x,420);c.scale(1,.23);
+      finish=c.createRadialGradient(0,0,0,0,0,670);finish.addColorStop(0,'#fff1cc73');finish.addColorStop(.25,'#fff1cc24');finish.addColorStop(1,'#fff1cc00');
+      c.fillStyle=finish;c.fillRect(-670,-670,1340,1340);c.restore();
+    }
+    for(let x=120;x<1900;x+=280){
+      const reflection=c.createLinearGradient(0,250,0,760);reflection.addColorStop(0,'#fff7db00');reflection.addColorStop(.45,'#fff7db20');reflection.addColorStop(1,'#fff7db00');
+      poly(c,[[x,250],[x+13,250],[x-85,760],[x-104,760]],reflection);
+    }
+    c.restore();
     return woodCourt;
   }
   function hardwoodScene(s){
     const bg={type:'image',name:'backplate',canvas:hardwoodBackplate()};
+    const division=competitionLabel(s.category),divisionColor=division==='GIRLS'?'#72eee0':'#ffbf54';
+    const sportText=(name,value,x,y,w,size,color='#fff7e9',align='center')=>text(name,value,x,y,w,size,color,align,400,'Impact');
     const accents=imageLayer('team_panels',c=>{
-      c.fillStyle='#12212ff5';c.fillRect(64,54,1792,160);c.fillRect(64,890,1792,136);
-      line(c,960,916,960,962,'#fff5db40');
-      for(const [x,color,img] of [[480,s.awayColor,s.awayLogo],[1440,s.homeColor,s.homeLogo]]){
-        c.save();c.shadowColor='#4d301b50';c.shadowBlur=28;c.shadowOffsetY=12;
-        if(s.logoBackdrops)circle(c,x,510,190,'#12212f');c.restore();circle(c,x,510,180,logoBackground(img,s.logoBackdrops));
-        c.strokeStyle=color;c.lineWidth=7;c.beginPath();c.arc(x,510,187,0,Math.PI*2);c.stroke();
-        c.fillStyle='#12212ff5';c.fillRect(x-400,740,800,108);c.fillStyle=color;c.fillRect(x-400,740,800,6);
+      const header=c.createLinearGradient(64,54,1856,240);header.addColorStop(0,'#162c37');header.addColorStop(1,'#07121c');
+      c.save();c.shadowColor='#07121c90';c.shadowBlur=24;c.shadowOffsetY=10;
+      poly(c,[[64,54],[1856,54],[1856,216],[1790,244],[64,244]],header);c.restore();
+      line(c,64,54,1856,54,'#fff1d294',2);line(c,64,244,1790,244,divisionColor,5);
+      poly(c,[[1370,74],[1832,74],[1832,208],[1332,208]],divisionColor);
+      for(let i=0;i<3;i++)poly(c,[[1290+i*20,93],[1298+i*20,93],[1274+i*20,189],[1266+i*20,189]],divisionColor+'80');
+      c.fillStyle='#101e29f5';c.fillRect(64,900,1792,126);line(c,64,900,1856,900,'#f5e0b65c',2);
+      line(c,960,919,960,971,'#fff5db40');
+      // Logo centers share the free-throw-circle centers, on the court midline.
+      for(const [x,color,img] of [[414,s.awayColor,s.awayLogo],[1506,s.homeColor,s.homeLogo]]){
+        let glow=c.createRadialGradient(x,540,140,x,540,310);glow.addColorStop(0,color+'48');glow.addColorStop(1,color+'00');c.fillStyle=glow;c.fillRect(x-310,260,620,560);
+        c.save();c.shadowColor='#07121c70';c.shadowBlur=25;c.shadowOffsetY=12;
+        circle(c,x,540,209,'#10202c20');c.restore();
+        circle(c,x,540,203,logoBackground(img,s.logoBackdrops));
+        c.strokeStyle='#fff1dcbf';c.lineWidth=2;c.beginPath();c.arc(x,540,214,0,Math.PI*2);c.stroke();
+        c.strokeStyle=color;c.lineWidth=10;c.beginPath();c.arc(x,540,205,0,Math.PI*2);c.stroke();
+        c.strokeStyle='#ffffffa0';c.lineWidth=3;c.beginPath();c.arc(x,540,218,-2.7,-1.3);c.stroke();
+        const left=x<960?80:1040;
+        poly(c,[[left,786],[left+800,786],[left+778,880],[left,880]],'#0d1b27f5');
+        poly(c,[[left,786],[left+12,786],[left+12,880],[left,880]],color);
+        line(c,left+12,786,left+800,786,'#fff4dbad',2);
+        line(c,left+40,880,left+740,880,color,5);
       }
       circle(c,960,540,68,'#12212f');c.strokeStyle='#fff3d7';c.lineWidth=3;c.beginPath();c.arc(960,540,68,0,Math.PI*2);c.stroke();
     });
-    return [bg,accents,brand(s,[86,81,230,183]),...teams(s,[[328,358,632,662],[1288,358,1592,662]]),
-      text('sport_heading','BASKETBALL',290,87,900,88,'#fff3dc','left'),
-      text('competition',s.category,1240,119,560,28,'#e9c58d','right'),
-      text('visitor_name',s.awayName.toUpperCase(),108,761,744,64),
-      text('home_name',s.homeName.toUpperCase(),1068,761,744,64),
+    return [bg,accents,brand(s,[86,91,248,204]),...teams(s,[[244,370,584,710],[1336,370,1676,710]]),
+      sportText('sport_heading','BASKETBALL',294,96,950,116,'#fff3dc','left'),
+      sportText('competition',division,1390,92,410,96,'#0b1d29'),
+      sportText('visitor_name',s.awayName.toUpperCase(),108,797,744,75),
+      sportText('home_name',s.homeName.toUpperCase(),1068,797,744,75),
       centeredText('versus','VS',960,540,124,49,'#fff3dc'),
-      text('game_date',s.date.toUpperCase(),120,917,760,37),
-      text('tipoff_time',s.time.toUpperCase(),1040,917,760,37),
+      text('game_date',s.date.toUpperCase(),120,922,760,36),
+      sportText('tipoff_time',s.time.toUpperCase(),1040,914,760,52),
       text('event_venue',s.venue.toUpperCase(),160,986,1600,23,'#e9c58d')];
   }
   function pulseScene(s){

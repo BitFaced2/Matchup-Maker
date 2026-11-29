@@ -34,6 +34,13 @@ class ExportTests(unittest.TestCase):
                 ids.append(ET.fromstring(z.read('resources.xml')).find('.//source').attrib['guid'])
         self.assertNotEqual(*ids)
 
+    def test_condensed_font_survives_editable_export(self):
+        p=self.payload();p['layers'][1].update(font='Impact',weight=400)
+        with zipfile.ZipFile(io.BytesIO(build_gtzip(p))) as z:
+            text=ET.fromstring(z.read('document.xml')).find('.//TextBlock')
+            self.assertEqual(text.attrib['FontFamily'],'Impact')
+            self.assertEqual(text.attrib['FontWeight'],'Normal')
+
     def test_duplicate_names_rejected(self):
         p=self.payload();p['layers'].append(p['layers'][0])
         with self.assertRaises(ValueError):build_gtzip(p)

@@ -13,7 +13,7 @@ window.MatchupPsd = (() => {
     return {
       text:layer.value,shapeType:'point',transform:[1,0,0,1,anchor,baseline],
       antiAlias:'sharp',orientation:'horizontal',
-      style:{font:{name:layer.weight>=900?'Arial-Black':layer.weight>=700?'Arial-BoldMT':'ArialMT'},fontSize:layer.size,fillColor:{r:(rgb>>16)&255,g:(rgb>>8)&255,b:rgb&255},kerning:0,autoKerning:true},
+      style:{font:{name:layer.font==='Impact'?'Impact':layer.weight>=900?'Arial-Black':layer.weight>=700?'Arial-BoldMT':'ArialMT'},fontSize:layer.size,fillColor:{r:(rgb>>16)&255,g:(rgb>>8)&255,b:rgb&255},kerning:0,autoKerning:true},
       paragraphStyle:{justification:layer.align}
     };
   }

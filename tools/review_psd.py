@@ -23,7 +23,7 @@ def main():
         audits = []
 
         def check_export(key, plate=False):
-            expected = page.evaluate('current.filter(l=>l.type==="text"&&l.value).map(l=>({value:l.value,size:l.size,align:l.align,weight:l.weight}))') if not plate else []
+            expected = page.evaluate('current.filter(l=>l.type==="text"&&l.value).map(l=>({value:l.value,size:l.size,align:l.align,weight:l.weight,font:l.font}))') if not plate else []
             # Export should exclude guides even when they are visible in the preview.
             clean = page.evaluate('(plate)=>T.draw(T.canvas(),current,{plate}).toDataURL("image/png")', plate)
             png = base64.b64decode(clean.split(',')[1])
@@ -51,7 +51,7 @@ def main():
                 assert actual['value'] == wanted['value'], (key, actual, wanted)
                 assert abs(actual['size'] - wanted['size']) < .001
                 assert actual['align'] == wanted['align']
-                assert actual['font'] == ('Arial-Black' if wanted['weight'] >= 900 else 'Arial-BoldMT')
+                assert actual['font'] == ('Impact' if wanted['font'] == 'Impact' else 'Arial-Black' if wanted['weight'] >= 900 else 'Arial-BoldMT' if wanted['weight'] >= 700 else 'ArialMT')
             if plate:
                 assert decoded['names'] == ['Background']
             else:
