@@ -215,11 +215,19 @@ window.MatchupTemplate = (() => {
     const bg={type:'image',name:'backplate',canvas:hardwoodBackplate()};
     const division=competitionLabel(s.category),divisionColor=division==='GIRLS'?'#f5a1c7':'#80bcff';
     const sportText=(name,value,x,y,w,size,color='#fff7e9',align='center')=>text(name,value,x,y,w,size,color,align,400,'Impact');
-    const venueText=sportText('event_venue',s.venue.toUpperCase(),0,977,1400,32,'#fff1d3');
+    const venueText=sportText('event_venue',s.venue.toUpperCase(),0,0,1400,32,'#fff1d3');
+    probe.font=`${venueText.weight} ${venueText.size}px ${venueText.font}`;probe.textBaseline='top';
+    const venueMetrics=probe.measureText(venueText.value);
+    venueText.y=990+(venueMetrics.actualBoundingBoxAscent-venueMetrics.actualBoundingBoxDescent)/2;
+    // New position keys leave legacy split-footer offsets behind without changing other adjustments.
+    venueText.layoutKey='event_venue_centered_v2';
+    const dateText=centeredText('game_date',s.date.toUpperCase(),960,venueText.value?936:963,1680,36,'#f6f7f4');
+    dateText.layoutKey='game_date_centered_v2';
+    dateText.moveRegion=venueText.value?[100,908,1820,964]:[100,908,1820,1018];
     probe.font=`${venueText.weight} ${venueText.size}px ${venueText.font}`;
     const venueWidth=Math.max(360,Math.min(1500,Math.ceil(probe.measureText(venueText.value).width)+112));
     const venueLeft=960-venueWidth/2;
-    venueText.x=venueLeft+24;venueText.w=venueWidth-48;venueText.moveRegion=[venueLeft+18,972,venueLeft+venueWidth-18,1016];
+    venueText.x=venueLeft+24;venueText.w=venueWidth-48;venueText.moveRegion=[venueLeft+24,966,venueLeft+venueWidth-24,1014];
     const accents=imageLayer('team_panels',c=>{
       const header=c.createLinearGradient(64,54,1856,240);header.addColorStop(0,'#162c37');header.addColorStop(1,'#07121c');
       c.save();c.shadowColor='#07121c90';c.shadowBlur=24;c.shadowOffsetY=10;
@@ -228,14 +236,13 @@ window.MatchupTemplate = (() => {
       poly(c,[[1370,74],[1832,74],[1832,208],[1332,208]],divisionColor);
       for(let i=0;i<3;i++)poly(c,[[1290+i*20,93],[1298+i*20,93],[1274+i*20,189],[1266+i*20,189]],divisionColor+'80');
       c.fillStyle='#101e29f5';c.fillRect(64,900,1792,126);line(c,64,900,1856,900,'#f5e0b65c',2);
-      line(c,960,919,960,958,'#fff5db40');
       if(venueText.value){
         // Venue plate holds centered editable text between short accent rules.
         const right=venueLeft+venueWidth;
-        line(c,104,995,venueLeft-24,995,'#e9c58d65',2);line(c,right+24,995,1816,995,'#e9c58d65',2);
-        const badge=c.createLinearGradient(0,969,0,1020);badge.addColorStop(0,'#344653');badge.addColorStop(1,'#152531');
-        poly(c,[[venueLeft+14,969],[right,969],[right-14,1020],[venueLeft,1020]],badge);
-        line(c,venueLeft+14,969,right,969,'#efd3a4',2);line(c,venueLeft,1020,right-14,1020,'#e9c58d85',2);
+        line(c,104,990,venueLeft-24,990,'#e9c58d65',2);line(c,right+24,990,1816,990,'#e9c58d65',2);
+        const badge=c.createLinearGradient(0,966,0,1014);badge.addColorStop(0,'#344653');badge.addColorStop(1,'#152531');
+        poly(c,[[venueLeft+14,966],[right,966],[right-14,1014],[venueLeft,1014]],badge);
+        line(c,venueLeft+14,966,right,966,'#efd3a4',2);line(c,venueLeft,1014,right-14,1014,'#e9c58d85',2);
       }
       // Logo centers share the free-throw-circle centers, on the court midline.
       for(const [x,color,img] of [[414,s.awayColor,s.awayLogo],[1506,s.homeColor,s.homeLogo]]){
@@ -264,8 +271,7 @@ window.MatchupTemplate = (() => {
       sportText('visitor_name',s.awayName.toUpperCase(),108,797,744,75),
       sportText('home_name',s.homeName.toUpperCase(),1068,797,744,75),
       centeredText('versus','VS',960,540,124,49,'#fff3dc'),
-      text('game_date',s.date.toUpperCase(),120,922,760,36),
-      sportText('tipoff_time',s.time.toUpperCase(),1040,914,760,52),
+      dateText,
       venueText];
   }
   function pulseScene(s){

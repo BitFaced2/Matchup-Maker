@@ -13,7 +13,7 @@ import threading
 from launch import Handler, ROOT
 from batch_store import BatchStore
 
-VERSION = '0.2.6'
+VERSION = '0.2.7'
 APP_DATA = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Matchup Maker'
 
 

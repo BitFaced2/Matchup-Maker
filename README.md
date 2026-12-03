@@ -21,7 +21,7 @@ Ten basketball templates include original backplates, independently generated te
 | Classic | The original two-panel layout, formerly called Hardwood. |
 | Baseline | Light editorial layout with stacked teams and large left-aligned names. |
 | Fastbreak | Bold diagonal split, large logos, and a light information strip. |
-| Hardwood | Lit maple court with glossy reflections, condensed sports typography, prominent pink GIRLS / blue BOYS badges, and logos centered on the free-throw circles. |
+| Hardwood | Lit maple court with glossy reflections, condensed sports typography, prominent pink GIRLS / blue BOYS badges, and logos centered on the free-throw circles. Date and location are centered in the footer; time is omitted. |
 | Pulse | Bold broadcast panels, oversized typography, and crisp monochrome framing. |
 | Alloy | Metallic bevels, angular team plates, and a recessed central seam. |
 | Orbit | Illuminated team rings, a perspective grid, and a futuristic arena halo. |

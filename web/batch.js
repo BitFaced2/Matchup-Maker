@@ -109,7 +109,18 @@ window.MatchupBatch=(()=>{
   $('batch-apply').disabled=!batch.games.length;
   $('batch-undo').disabled=!batch.applyUndo;
  }
+ const thumbnailRevision=snapshot=>snapshot.template==='hardwood'?'hardwood-footer-v2':'original';
  async function refresh(){
+  // Refresh cached artwork, preserving saved game data, layout offsets and batch undo.
+  const stale=batch.games.filter(g=>g.snapshot.template==='hardwood'&&g.thumbnailRevision!==thumbnailRevision(g.snapshot));
+  if(stale.length){
+   const next=copy(batch);
+   for(const game of next.games){
+    if(!stale.some(g=>g.id===game.id))continue;
+    game.thumbnail=thumbnail(await scene(game.snapshot));game.thumbnailRevision=thumbnailRevision(game.snapshot);
+   }
+   await storage('save_batch',next);batch=next;
+  }
   const all=await storage('list_batches');$('batch-select').replaceChildren(...all.map(b=>new Option(`${b.name} (${b.count})`,b.id)));
   if(!all.some(b=>b.id===batch.id))$('batch-select').add(new Option(batch.name+' (0)',batch.id));
   $('batch-select').value=batch.id;$('batch-name').value=batch.name;drawQueue();updateEditorLabel();
@@ -119,7 +130,7 @@ window.MatchupBatch=(()=>{
   const snapshot=capture();
   if(!snapshot.fields.awayName.trim()||!snapshot.fields.homeName.trim())throw Error('Choose or enter both teams before saving.');
   if(!editing&&batch.games.length>=200)throw Error('A batch can contain up to 200 games.');
-  const id=editing||crypto.randomUUID(),game={id,snapshot,thumbnail:thumbnail(await scene(snapshot))},next=copy(batch);
+  const id=editing||crypto.randomUUID(),game={id,snapshot,thumbnail:thumbnail(await scene(snapshot)),thumbnailRevision:thumbnailRevision(snapshot)},next=copy(batch);
   const index=next.games.findIndex(g=>g.id===id);if(index<0)next.games.push(game);else next.games[index]=game;
   await persist(next);editing=id;dirty=false;drawQueue();updateEditorLabel();$('status').textContent='Matchup saved in '+batch.name+'.';
  }
@@ -130,7 +141,7 @@ window.MatchupBatch=(()=>{
   if(!Object.values(options).some(Boolean)){$('batch-apply-status').textContent='Choose at least one option.';return;}
   const source=capture(),sourceItems=(await composition(source)).items;
   const next=copy(batch);
-  next.applyUndo={games:batch.games.map(g=>({id:g.id,design:design(g.snapshot),thumbnail:g.thumbnail}))};
+  next.applyUndo={games:batch.games.map(g=>({id:g.id,design:design(g.snapshot),thumbnail:g.thumbnail,thumbnailRevision:g.thumbnailRevision||null}))};
   for(const [index,game] of next.games.entries()){
    $('batch-apply-status').textContent=`Updating ${index+1} of ${next.games.length} matchups…`;
    await new Promise(resolve=>setTimeout(resolve,0));
@@ -149,7 +160,7 @@ window.MatchupBatch=(()=>{
    }
    const result=await composition(snapshot);
    for(const item of result.items)if(Object.hasOwn(snapshot.offsets,item.key))snapshot.offsets[item.key]=item.offset;
-   game.thumbnail=thumbnail(result.layers);
+   game.thumbnail=thumbnail(result.layers);game.thumbnailRevision=thumbnailRevision(snapshot);
   }
   await persist(next,{keepUndo:true});
   const saved=batch.games.find(g=>g.id===editing);
@@ -166,7 +177,7 @@ window.MatchupBatch=(()=>{
   const next=copy(batch);
   for(const previous of next.applyUndo.games){
    const game=next.games.find(g=>g.id===previous.id);if(!game)continue;
-   Object.assign(game.snapshot,previous.design);game.thumbnail=previous.thumbnail;
+   Object.assign(game.snapshot,previous.design);game.thumbnail=previous.thumbnail;game.thumbnailRevision=previous.thumbnailRevision;
   }
   await persist(next);
   const saved=batch.games.find(g=>g.id===editing);
