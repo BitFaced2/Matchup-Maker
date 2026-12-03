@@ -249,6 +249,58 @@
       "color_note": "Practical artwork-matched accents, not official brand-standard hex claims.",
       "notes": "Official transparent school artwork copied unchanged.",
       "sha256": "ef139e4cb0755d858df088c847c1cd8c8366efac6e4f3d65d58bece2dc950f9b"
+    },
+    {
+      "school_id": "campbell_county",
+      "file": "assets/schools/Campbell_County.png",
+      "source_page": "https://cchs.campbell.kyschools.us/o/cchs",
+      "asset_url": "https://cmsv2-assets.apptegy.net/uploads/27243/logo/30056/CCHS_Logo_Website.png",
+      "school_verification": "https://cchs.campbell.kyschools.us/o/cchs",
+      "retrieved": "2026-12-03",
+      "primary_color": "#5B4096",
+      "secondary_color": "#FAC32D",
+      "color_note": "Practical template accents based on school artwork; not asserted as official brand-standard hex values.",
+      "notes": "Original transparent camel mascot from Campbell County High School in Alexandria, Kentucky.",
+      "sha256": "60445db90b36424612b77059570475c653c96b108ad038a806e5300e3f480ed9"
+    },
+    {
+      "school_id": "elliott_county",
+      "file": "assets/schools/Elliott_County.png",
+      "source_page": "https://www.elliott.kyschools.us/o/high-school/athletics/",
+      "asset_url": "https://cmsv2-assets.apptegy.net/uploads/992/logo/3357/Elliott_County_High_School_Logo.png",
+      "school_verification": "https://www.elliott.kyschools.us/o/high-school/athletics/",
+      "retrieved": "2026-12-03",
+      "primary_color": "#A70000",
+      "secondary_color": "#FFB038",
+      "color_note": "Practical template accents based on school artwork; not asserted as official brand-standard hex values.",
+      "notes": "Original transparent lion and Elliott High School shield from the school in Sandy Hook, Kentucky.",
+      "sha256": "7b7993dae3fb5998d840f82207ce35e27bbeb748d8a8e8fe446a97a190c0067c"
+    },
+    {
+      "school_id": "covington_holy_cross",
+      "file": "assets/schools/Covington_Holy_Cross.png",
+      "source_page": "https://hchscov.com/",
+      "asset_url": "https://hchscov.com/wp-content/uploads/2026/03/HCDHS-Primary-Logo_Red.png",
+      "school_verification": "https://hchscov.com/",
+      "retrieved": "2026-12-03",
+      "primary_color": "#C32026",
+      "secondary_color": "#000000",
+      "color_note": "Practical template accents based on school artwork; not asserted as official brand-standard hex values.",
+      "notes": "Current official red school wordmark. The school athletics site uses the same mark. Preserved original artwork and transparency.",
+      "sha256": "35843e63aca9f25e50006ee1c572fa52842a32ebf17f999838828e24baf4b3fd"
+    },
+    {
+      "school_id": "nitro",
+      "file": "assets/schools/Nitro.png",
+      "source_page": "https://nh.kana.k12.wv.us/",
+      "asset_url": "https://cmsv2-assets.apptegy.net/uploads/28279/logo/31092/Nitro_HS_logo_template_300.png",
+      "school_verification": "https://nh.kana.k12.wv.us/",
+      "retrieved": "2026-12-03",
+      "primary_color": "#CF202F",
+      "secondary_color": "#747474",
+      "color_note": "Practical template accents based on school artwork; not asserted as official brand-standard hex values.",
+      "notes": "Original 1200px transparent wildcat mascot from Nitro High School, West Virginia; school athletics site also uses a red N alternate.",
+      "sha256": "8d9ee8356ad1fcde2531c44ae797e2e0c533c4f9efcb042492c7d2d5043bb1c5"
     }
   ],
   "jackson_alternate": {

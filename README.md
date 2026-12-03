@@ -68,7 +68,7 @@ The existing Matchup Generator and its data remain unchanged. This is a separate
 
 ## Asset ownership
 
-School and TMS logos are included at TMS's request for its production workflow. Trademarks and supplied artwork remain the property of their respective owners; this repository does not grant a separate license to those marks. All 76 catalog schools currently have a logo. [Logo sources](docs/logo-sources.json) records web-sourced additions and corrections, exact asset URLs, school verification, and practical accent colors. Wellington currently uses its official W school seal: a transparent copy of the new 2026 Jaguar head remains a future asset upgrade. No blanket open-source license is assigned yet.
+School and TMS logos are included at TMS's request for its production workflow. Trademarks and supplied artwork remain the property of their respective owners; this repository does not grant a separate license to those marks. All 80 catalog schools currently have a logo. [Logo sources](docs/logo-sources.json) records web-sourced additions and corrections, exact asset URLs, school verification, and practical accent colors. Wellington currently uses its official W school seal: a transparent copy of the new 2026 Jaguar head remains a future asset upgrade. No blanket open-source license is assigned yet.
 
 ## Development
 

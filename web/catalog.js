@@ -525,7 +525,11 @@ window.SCHOOL_CATALOG = [
     "secondary_color": "#D5212D",
     "logo": "assets/schools/Montgomery_County.png",
     "logo_placement": {
-      "hardwood": { "anchorX": 0.43, "anchorY": 0.75, "scale": 1.1 }
+      "hardwood": {
+        "anchorX": 0.43,
+        "anchorY": 0.75,
+        "scale": 1.1
+      }
     }
   },
   {
@@ -534,6 +538,34 @@ window.SCHOOL_CATALOG = [
     "primary_color": "#273B7C",
     "secondary_color": "#CCCCCC",
     "logo": "assets/schools/Lexington_Christian.png"
+  },
+  {
+    "id": "campbell_county",
+    "name": "Campbell County",
+    "primary_color": "#5B4096",
+    "secondary_color": "#FAC32D",
+    "logo": "assets/schools/Campbell_County.png"
+  },
+  {
+    "id": "elliott_county",
+    "name": "Elliott County",
+    "primary_color": "#A70000",
+    "secondary_color": "#FFB038",
+    "logo": "assets/schools/Elliott_County.png"
+  },
+  {
+    "id": "covington_holy_cross",
+    "name": "Covington Holy Cross",
+    "primary_color": "#C32026",
+    "secondary_color": "#000000",
+    "logo": "assets/schools/Covington_Holy_Cross.png"
+  },
+  {
+    "id": "nitro",
+    "name": "Nitro",
+    "primary_color": "#CF202F",
+    "secondary_color": "#747474",
+    "logo": "assets/schools/Nitro.png"
   }
 ];
 window.LOCAL_BRAND="assets/tms.png";
