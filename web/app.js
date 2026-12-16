@@ -1,5 +1,5 @@
 const $=id=>document.getElementById(id),T=MatchupTemplate;
-const fields=['awayName','homeName','awayColor','homeColor','category','date','time','venue'];
+const fields=['awayName','homeName','awayColor','homeColor','sport','category','date','time','venue'];
 const state={awayLogo:null,homeLogo:null,brand:null};let current=[];let assetLoads=0;
 // Alternate belongs to the loaded library image, so swaps retain it and uploads do not.
 const lightLogoVariants=new WeakMap();
@@ -15,11 +15,36 @@ for(const template of T.templates){
 }
 $('template-select').value=activeTemplate;
 $('template-select').onchange=()=>{activeTemplate=$('template-select').value;try{localStorage.setItem('mm.template',activeTemplate);}catch{}if(window.pywebview?.api)window.pywebview.api.set_template(activeTemplate).catch(console.error);render();};
+const sports={
+ BASKETBALL:{time:'Tip-off',divisions:['Girls','Boys','High school','Varsity','JV']},
+ FOOTBALL:{time:'Kickoff',divisions:['Varsity','JV','Freshman','High school']},
+ BASEBALL:{time:'First pitch',divisions:['Varsity','JV','Freshman','High school']},
+ VOLLEYBALL:{time:'First serve',divisions:['Girls','Boys','Varsity','JV','High school']},
+ SOCCER:{time:'Kickoff',divisions:['Girls','Boys','Varsity','JV','High school']},
+ WRESTLING:{time:'Match',divisions:['Varsity','JV','Girls','Boys','High school']}
+};
+const titleCase=s=>s[0]+s.slice(1).toLowerCase();
+const timeDefault=sport=>sports[sport].time.toUpperCase()+' TIME';
+const venueDefault=sport=>sport==='BASKETBALL'?'HIGH SCHOOL HOOPS':'HIGH SCHOOL '+sport;
+function configureSport(sport){
+ const old=state.sport||'BASKETBALL';
+ const division=$('category').value.replace(' '+old,'');
+ $('sport').value=sport;
+ const categories=sports[sport].divisions.map(d=>d.toUpperCase()+' '+sport);
+ $('category').replaceChildren(...categories.map(c=>new Option(c,c)));
+ if(categories.includes(division+' '+sport))$('category').value=division+' '+sport;
+ $('time-label').textContent=sports[sport].time+' label';
+ if($('time').value===timeDefault(old))$('time').value=timeDefault(sport);
+ if($('venue').value===venueDefault(old))$('venue').value=venueDefault(sport);
+ document.querySelector('.phase').textContent=titleCase(sport)+' / '+T.templates.length+' templates';
+}
+for(const sport of Object.keys(sports))$('sport').add(new Option(titleCase(sport),sport));
+configureSport('BASKETBALL');
+$('sport').oninput=()=>configureSport($('sport').value);
 let resolveDesktop;window.desktopPreferencesReady=new Promise(resolve=>{resolveDesktop=resolve;});
 let desktopStarted=false;
 async function desktopReady(){
  if(!window.pywebview?.api||desktopStarted)return;desktopStarted=true;
- document.querySelector('.phase').textContent=`Basketball / ${T.templates.length} templates`;
  try{layoutEditor.load(await window.pywebview.api.get_layout());const saved=await window.pywebview.api.get_template();if(T.templates.some(t=>t.id===saved)){activeTemplate=saved;$('template-select').value=saved;render();}}catch(e){console.error('Could not load preferences',e);}finally{resolveDesktop();}
 }
 window.addEventListener('pywebviewready',desktopReady);
@@ -38,10 +63,11 @@ function render(){
  $('template-name').textContent=T.templates.find(t=>t.id===activeTemplate).name.toUpperCase();
  paintLayout();
 }
+const previewBuffer=T.canvas();
 function paintLayout(){
  window.MatchupBatch?.changed();
  current=layoutEditor.apply();
- const image=T.draw(T.canvas(),current);$('template-thumbnail').getContext('2d').drawImage(image,0,0,320,180);
+ const image=T.draw(previewBuffer,current);$('template-thumbnail').getContext('2d').drawImage(image,0,0,320,180);
  T.draw($('preview'),current,{plate:$('backplate').checked,guides:$('guides').checked});
  layoutEditor.draw();
 }
@@ -66,8 +92,8 @@ $('swap').onclick=()=>{[state.awayLogo,state.homeLogo]=[state.homeLogo,state.awa
 const slug=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'game';
 function download(blob,name){const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),5000);}
 async function graphicBlob(kind,layers,{plate=false}={}){
- const out=T.draw(T.canvas(),layers,{plate});
  if(kind==='psd')return MatchupPsd.build(layers,{plate});
+ const out=T.draw(T.canvas(),layers,{plate});
  if(kind==='gtzip'){
   if(plate)throw Error('Turn off Backplate only to export an editable matchup title.');
   const packed=layers.map(l=>l.type==='image'?{type:'image',name:l.name,box:l.box,data:l.canvas.toDataURL('image/png')}:l);
@@ -81,7 +107,7 @@ async function exportGraphic(kind){
  try{
   if(assetLoads)throw Error('Wait for the team logo to finish loading.');
   render();const plate=$('backplate').checked,layers=current;
-  const base=plate?`${activeTemplate}-backplate`:`${activeTemplate}_${slug(state.date)}_${slug(state.category)}_${slug(state.awayName)}_vs_${slug(state.homeName)}`;
+  const base=plate?`${activeTemplate}-${slug(state.sport)}-backplate`:`${activeTemplate}_${slug(state.date)}_${slug(state.category)}_${slug(state.awayName)}_vs_${slug(state.homeName)}`;
   $('status').textContent='Building '+kind.toUpperCase()+'...';
   await new Promise(resolve=>setTimeout(resolve,30));
   download(await graphicBlob(kind,layers,{plate}),base+'.'+kind);

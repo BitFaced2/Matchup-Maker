@@ -12,6 +12,8 @@ class BatchStore:
         self.root = Path(root)
         self.lock = threading.Lock()
         self.exports = {}
+        self._active_id = None
+        self._encoded_games = {}
 
     def _path(self, batch_id):
         if not isinstance(batch_id, str) or not re.fullmatch(r'[a-f0-9-]{36}', batch_id):
@@ -28,10 +30,36 @@ class BatchStore:
                 continue
         return sorted(result, key=lambda b: b['updated'], reverse=True)
 
+    @staticmethod
+    def _encode(value):
+        return json.dumps(value, allow_nan=False, ensure_ascii=False).encode('utf-8')
+
     def load(self, batch_id):
-        return json.loads(self._path(batch_id).read_text(encoding='utf-8'))
+        with self.lock:
+            data = json.loads(self._path(batch_id).read_text(encoding='utf-8'))
+            self._encoded_games = {game['id']: self._encode(game) for game in data['games']}
+            self._active_id = batch_id
+            return data
+
+    def delete(self, batch_id):
+        with self.lock:
+            self._path(batch_id).unlink()
+            if batch_id == self._active_id:
+                self._active_id = None
+                self._encoded_games = {}
 
     def save(self, data):
+        with self.lock:
+            self._save(data, {})
+
+    def save_changes(self, data):
+        # References only resolve against the last successful load/save of this batch.
+        with self.lock:
+            if not isinstance(data, dict) or self._active_id != data.get('id'):
+                raise ValueError('Reopen the batch before saving changes')
+            self._save(data, self._encoded_games)
+
+    def _save(self, data, previous):
         if not isinstance(data, dict) or data.get('version') != 1:
             raise ValueError('Unsupported batch format')
         path = self._path(data.get('id'))
@@ -40,22 +68,37 @@ class BatchStore:
         games = data.get('games')
         if not isinstance(games, list) or len(games) > 200:
             raise ValueError('A batch can contain up to 200 games')
-        ids = set()
+        # Keep a self-contained v1 file. Stream the already serialized games so a
+        # single edit does not require copying every image into another JSON string.
+        encoded = {}
         for game in games:
-            if not isinstance(game, dict):
+            if isinstance(game, str) and game in previous:
+                key, raw = game, previous[game]
+            elif isinstance(game, dict) and isinstance(game.get('snapshot'), dict):
+                key = game.get('id')
+                self._path(key)
+                raw = self._encode(game)
+            else:
                 raise ValueError('Invalid saved matchup')
-            self._path(game.get('id'))
-            if game['id'] in ids or not isinstance(game.get('snapshot'), dict):
-                raise ValueError('Invalid saved matchup')
-            ids.add(game['id'])
-        raw = json.dumps(data, allow_nan=False, ensure_ascii=False)
-        if len(raw.encode('utf-8')) > 256_000_000:
+            if key in encoded:
+                raise ValueError('Duplicate matchup ID')
+            encoded[key] = raw
+        header = self._encode({k:v for k,v in data.items() if k != 'games'})[:-1] + b', "games": ['
+        size = len(header) + sum(map(len, encoded.values())) + max(0, len(encoded)-1) + 2
+        if size > 256_000_000:
             raise ValueError('Batch is too large; use smaller logo files or fewer games')
-        with self.lock:
-            self.root.mkdir(parents=True, exist_ok=True)
-            temporary = path.with_suffix('.tmp')
-            temporary.write_text(raw, encoding='utf-8')
-            temporary.replace(path)
+        self.root.mkdir(parents=True, exist_ok=True)
+        temporary = path.with_suffix('.tmp')
+        with temporary.open('wb') as stream:
+            stream.write(header)
+            for index, raw in enumerate(encoded.values()):
+                if index:
+                    stream.write(b',')
+                stream.write(raw)
+            stream.write(b']}')
+        temporary.replace(path)
+        self._active_id = data['id']
+        self._encoded_games = encoded
 
     def begin_export(self, directory, name):
         """Directory comes only from the native folder picker."""

@@ -16,6 +16,8 @@ def main():
         errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
         page.on('dialog',lambda d:d.accept('Second batch') if d.type=='prompt' else d.accept())
         page.goto('http://127.0.0.1:8764');page.evaluate('MatchupBatch.initialized')
+        assert page.eval_on_selector_all('aside select','els=>els.slice(0,3).map(el=>el.id)') == ['sport','template-select','batch-select']
+        assert page.is_disabled('#batch-delete')
         page.select_option('#template-select','hardwood')
         page.fill('#batch-name','Weekly games');page.locator('#batch-name').press('Tab')
         page.check('#adjust-layout');page.select_option('#layout-element','visitor_logo')
@@ -53,6 +55,10 @@ def main():
         page.locator('.batch-game').nth(2).get_by_text('Remove',exact=True).click()
         page.wait_for_function("document.querySelectorAll('.batch-game').length===2")
         page.click('#batch-new');page.wait_for_function("document.getElementById('batch-name').value==='Second batch'")
+        other_id=page.input_value('#batch-select')
+        page.click('#batch-new');page.wait_for_function("!document.querySelector('main').inert")
+        keep_id=page.input_value('#batch-select')
+        assert keep_id!=other_id
         page.select_option('#batch-select',batch_id)
         page.wait_for_function("document.querySelectorAll('.batch-game').length===2")
         page.reload();page.evaluate('MatchupBatch.initialized')
@@ -102,10 +108,51 @@ def main():
         assert len(list((export_root/'Weekly games (2)'/'PNG').iterdir()))==2
         temp.cleanup()
         page.click('#batch-export-cancel');page.screenshot(path=str(OUT/'queue.png'))
+        page.fill('#date','Unsaved edit')
+        page.click('#batch-delete')
+        assert page.is_disabled('#batch-delete-confirm') and page.input_value('#batch-delete-select')==''
+        assert page.locator('#batch-delete-select option').count()==4
+        page.select_option('#batch-delete-select',batch_id)
+        assert 'Current' in page.inner_text('#batch-delete-select option:checked')
+        summary=page.inner_text('#batch-delete-summary')
+        assert 'Weekly games' in summary and '2 saved matchups' in summary and 'Unsaved changes' in summary
+        page.screenshot(path=str(OUT/'delete.png'))
+        page.click('#batch-delete-cancel')
+        assert page.input_value('#date')=='Unsaved edit' and page.locator('.batch-game').count()==2
+        page.click('#batch-delete')
+        assert page.is_disabled('#batch-delete-confirm')
+        page.select_option('#batch-delete-select',other_id)
+        page.keyboard.press('Escape')
+        assert page.input_value('#batch-select')==batch_id and page.locator('.batch-game').count()==2
+        before=page.evaluate('MatchupBatch.capture()')
+        page.click('#batch-delete');page.select_option('#batch-delete-select',other_id)
+        summary=page.inner_text('#batch-delete-summary')
+        assert 'Second batch' in summary and '0 saved matchups' in summary and 'Unsaved changes' not in summary
+        assert page.input_value('#batch-select')==batch_id
+        page.click('#batch-delete-confirm')
+        page.wait_for_function("!document.querySelector('main').inert")
+        assert page.evaluate('MatchupBatch.capture()')==before
+        assert page.inner_text('#match-state')=='Unsaved changes' and page.input_value('#batch-select')==batch_id
+        assert page.locator('.batch-game').count()==2
+        assert set(page.eval_on_selector_all('#batch-select option','els=>els.map(el=>el.value)'))=={batch_id,keep_id}
+        page.click('#batch-delete');page.select_option('#batch-delete-select',batch_id);page.click('#batch-delete-confirm')
+        page.wait_for_function("!document.querySelector('main').inert")
+        assert page.input_value('#batch-name')=='Second batch'
+        page.reload();page.evaluate('MatchupBatch.initialized')
+        assert page.locator('#batch-select option').count()==1 and page.input_value('#batch-select')==keep_id
+        page.click('#batch-delete');page.select_option('#batch-delete-select',keep_id);page.click('#batch-delete-confirm')
+        page.wait_for_function("!document.querySelector('main').inert")
+        assert page.is_disabled('#batch-delete') and page.is_disabled('#batch-undo')
+        assert page.locator('.batch-game').count()==0 and page.inner_text('#match-state')=='New matchup'
+        page.reload();page.evaluate('MatchupBatch.initialized')
+        assert page.is_disabled('#batch-delete')
+        page.click('#batch-new')
+        page.wait_for_function("!document.querySelector('main').inert")
+        assert page.is_enabled('#batch-delete') and page.locator('#batch-select option').count()==1
         assert not errors,errors
         (OUT/'validation.json').write_text(json.dumps({'independent_layouts':True,'reload':True,'update_duplicate_remove':True,'named_batches':True,'formats':['png','jpg','gtzip','psd'],'export_preserves_editor':True}))
         browser.close()
-    print('Passed: saved snapshots, independent positions, update/duplicate/remove, named batches, reload and eight batch exports.')
+    print('Passed: saved snapshots, independent positions, update/duplicate/remove, named batches, reload, batch exports and confirmed deletion.')
 
 
 if __name__=='__main__':main()

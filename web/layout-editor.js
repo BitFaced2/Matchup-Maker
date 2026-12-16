@@ -1,6 +1,6 @@
 /* Layout adjustments operate on shared scene layers, never on export-only pixels. */
 window.MatchupLayout = (() => {
-  const names={brand_logo:'TMS logo',brand_caption:'Brand caption',sport_heading:'Basketball heading',competition:'Boys / Girls',visitor_logo:'Left team logo',home_logo:'Right team logo',visitor_name:'Left team name',home_name:'Right team name',visitor_initials:'Left team initials',home_initials:'Right team initials',versus:'VS',game_date:'Date',tipoff_time:'Time',event_venue:'Event / venue'};
+  const names={brand_logo:'TMS logo',brand_caption:'Brand caption',sport_heading:'Sport heading',competition:'Competition',visitor_logo:'Left team logo',home_logo:'Right team logo',visitor_name:'Left team name',home_name:'Right team name',visitor_initials:'Left team initials',home_initials:'Right team initials',versus:'VS',game_date:'Date',tipoff_time:'Time',event_venue:'Event / venue'};
   // Interior rectangles stay clear of angled borders, neighboring panels and footer rows.
   const zones={
     hardwood:{brand_logo:[76,70,270,230],sport_heading:[282,74,1250,228],competition:[1376,80,1824,204],visitor_logo:[100,254,846,776],home_logo:[1074,254,1820,776],visitor_name:[96,798,854,872],home_name:[1056,798,1814,872],versus:[906,496,1014,584],game_date:[100,910,930,963],tipoff_time:[990,910,1820,963]},

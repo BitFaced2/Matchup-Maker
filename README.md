@@ -10,11 +10,21 @@ Run the **Matchup Maker Setup** installer, then open **Matchup Maker** from the 
 
 The portable ZIP is an alternative: extract the entire folder and run `Matchup Maker.exe`. Keep `_internal` beside the executable. The installer uses `%LOCALAPPDATA%\Programs\Matchup Maker` and does not need administrator access. The unsigned development build is not a Microsoft-signed Store app.
 
-Exports use Windows Save As dialogs. The selected template is remembered under `%LOCALAPPDATA%\Matchup Maker\preferences.json`; game details are not yet persisted. Closing the window stops its local server. Opening a second copy brings the existing window forward. Uninstalling through Windows removes the application; preferences and exported files are retained.
+Exports use Windows Save As dialogs. Save matchups to a batch to keep game details between sessions. The selected template, batches and team library live under `%LOCALAPPDATA%\Matchup Maker`. Closing the window stops its local server. Opening a second copy brings the existing window forward.
+
+### Updates
+
+For versions through 0.2.7 and preview builds without an updater, save your work, close the app and run the [latest Windows installer](https://github.com/BitFaced2/Matchup-Maker/releases/latest) once. Use the regular Matchup Maker shortcut afterward.
+
+Starting with 0.3.0, save your work and click **Check for updates** in the desktop header. Choose **Download update**, then **Install and close** and follow Setup. Checks are manual and require internet access. The app verifies the installer size and SHA-256 against GitHub before launching Setup. Setup updates the installed copy. Separate portable and preview copies remain unchanged.
+
+For maintainers, keep the version in `desktop.py`, `packaging/version.txt` and `packaging/installer.iss` in sync. Publish a stable GitHub release tagged `vX.Y.Z` with the asset `Matchup-Maker-Setup-X.Y.Z.exe` and mark it latest.
 
 ## Templates
 
-Ten basketball templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. The desktop app and browser development preview share the same scene and export code. Weekly schedule and batch production features are future milestones.
+Ten templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. The desktop app and browser development preview share the same scene and export code. Choose **Sport** above the template selector for basketball, football, baseball, volleyball, soccer or wrestling. Competition options and start time labels follow the selected sport. Classic, Courtline and Hardwood also adapt the playing surface. Hardwood keeps its date-only basketball footer and includes the time for other sports. Saved matchups remember their sport, so a batch can mix sports. Older entries open as basketball.
+
+Use **+ Add team to library** to enter a unique name, accent color and PNG, JPEG or WebP logo. Select the new team from either school list. Logos are stored as PNGs up to 1024 pixels on the longest edge. Desktop teams live under `%LOCALAPPDATA%/Matchup Maker/teams`. Browser preview teams stay in the current browser's IndexedDB. Saved games keep their embedded artwork.
 
 | Template | Design |
 | --- | --- |
@@ -101,9 +111,11 @@ Run `python tools/review_layout.py` against the development server to check scal
 
 ## Saved batches
 
-Use the Saved Matchups panel above the template selector. Give the batch a name, set up a game, and click Save matchup beneath the preview. The game stays open; choose New matchup for the next one. New matchup retains the template and competition but clears teams, date/time, venue and current-template layout offsets. Click a queue thumbnail to reopen a game, then Save matchup to update that saved game. Duplicate adds an independent copy to the queue; Remove removes that saved entry. Unsaved editor changes prompt before opening another game or batch.
+Choose **Sport** first, then **Template**. The Saved Matchups panel is below the template preview. Give the batch a name, set up a game, and click Save matchup beneath the preview. The game stays open. Choose New matchup for the next one. New matchup retains the template and competition but clears teams, date/time, venue and current-template layout offsets. Click a queue thumbnail to reopen a game, then Save matchup to update that saved game. Duplicate adds an independent copy to the queue. Remove removes that saved entry. Unsaved editor changes prompt before opening another game or batch.
 
-Each saved matchup embeds both logos, the TMS image, Jackson's alternate if applicable, optical framing metadata, colors, text, template choice and layout offsets. Later edits do not change saved snapshots until Save matchup is clicked for that game. Named batches save automatically when saving/updating a matchup, renaming, duplicating or removing. Saved batches reopen through the Batch dropdown and survive app restarts. The desktop stores atomic JSON files under `%LOCALAPPDATA%/Matchup Maker/batches`; browser development uses IndexedDB. A batch holds up to 200 games. Templates/fonts come from the installed app; future template design updates apply when saved games are rendered again.
+Click **Delete batch** and choose a saved batch in the dialog. The list marks the current batch and shows matchup counts and last saved times. Check the name and count before confirming permanent deletion. Deleting another batch leaves your open matchup and unsaved edits intact. Deleting the last batch opens a new, unsaved batch. Exported files and your team library stay intact.
+
+Each saved matchup embeds both logos, the TMS image, Jackson's alternate if applicable, optical framing metadata, colors, text, template choice and layout offsets. Later edits do not change saved snapshots until Save matchup is clicked for that game. Named batches save automatically when saving/updating a matchup, renaming, duplicating or removing. Saved batches reopen through the Batch dropdown and survive app restarts. Desktop saves reuse unchanged games by ID and atomically replace the self-contained JSON file under `%LOCALAPPDATA%/Matchup Maker/batches`; browser development uses IndexedDB. A batch holds up to 200 games. Templates/fonts come from the installed app; future template design updates apply when saved games are rendered again.
 
 Export all exports saved snapshots, excluding unsaved editor changes and all adjustment/safe-area guides. Select any combination of PNG, JPG, GTZIP and PSD and choose a folder. Each export creates a folder named for the batch, with separate PNG, JPG, GTZIP and PSD subfolders for the selected formats. Repeat exports add (2), (3), and so on without overwriting existing files. Names follow saved batch order: `01 - Girls - Huntington vs Jackson.png`. The same base filename is used in every format folder; numbering grows to three digits for batches of 100 or more. The current editor is not changed. Cancel stops after the current file; completed files remain available. Errors identify which files failed and other files continue exporting. In desktop mode, a single native folder picker replaces individual Save As dialogs. Browser mode requires a browser with the File System Access directory picker (such as desktop Chrome).
 

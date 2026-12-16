@@ -1,4 +1,5 @@
 """Windows desktop shell; assets and Python are bundled for end users."""
+import base64
 import ctypes
 from functools import partial
 from http.server import ThreadingHTTPServer
@@ -8,12 +9,14 @@ import math
 import os
 from pathlib import Path
 import re
+import subprocess
 import threading
+import updates
 
 from launch import Handler, ROOT
 from batch_store import BatchStore
 
-VERSION = '0.2.7'
+VERSION = '0.3.0'
 APP_DATA = Path(os.environ.get('LOCALAPPDATA', Path.home())) / 'Matchup Maker'
 
 
@@ -21,6 +24,34 @@ class Preferences:
     """Expose bounded template/layout preferences, never arbitrary filesystem access."""
     def __init__(self):
         self.batches = BatchStore(APP_DATA / 'batches')
+        self._update_lock = threading.Lock()
+        self._offer = self._download = self._pending_install = None
+
+    def check_for_updates(self):
+        with self._update_lock:
+            self._offer = self._download = None
+            self._offer = updates.check(VERSION)
+            return {'current': VERSION, 'available': self._offer.version if self._offer else None}
+
+    def download_update(self):
+        with self._update_lock:
+            if not self._offer:
+                raise ValueError('Check for updates first.')
+            self._download = None
+            self._download = self._offer.download(APP_DATA / 'updates')
+
+    def install_update(self):
+        import webview
+        with self._update_lock:
+            if not self._download:
+                raise ValueError('Download the update first.')
+            self._offer.verify(self._download)
+            self._pending_install = (self._offer, self._download)
+            try:
+                webview.windows[0].destroy()
+            except Exception:
+                self._pending_install = None
+                raise
 
     def list_batches(self):
         return self.batches.list()
@@ -28,8 +59,46 @@ class Preferences:
     def load_batch(self, batch_id):
         return self.batches.load(batch_id)
 
+    def delete_batch(self, batch_id):
+        self.batches.delete(batch_id)
+
     def save_batch(self, data):
         self.batches.save(data)
+
+    def save_batch_changes(self, data):
+        self.batches.save_changes(data)
+
+    @staticmethod
+    def _validate_team(team):
+        if (not isinstance(team, dict) or set(team) != {'id', 'name', 'primary_color', 'logo'}
+                or not all(isinstance(v, str) for v in team.values())
+                or not re.fullmatch(r'custom-[a-f0-9-]{36}', team['id'])
+                or not 1 <= len(team['name'].strip()) <= 64
+                or not re.fullmatch(r'#[a-fA-F0-9]{6}', team['primary_color'])
+                or len(team['logo']) > 6_000_000 or not team['logo'].startswith('data:image/png;base64,')
+                or not base64.b64decode(team['logo'].split(',', 1)[1], validate=True).startswith(b'\x89PNG\r\n\x1a\n')):
+            raise ValueError('Invalid team name, color or logo')
+        return team
+
+    def list_teams(self):
+        teams = []
+        for path in (APP_DATA / 'teams').glob('*.json'):
+            try:
+                teams.append(self._validate_team(json.loads(path.read_text(encoding='utf-8'))))
+            except (OSError, ValueError):
+                logging.warning('Could not read team %s', path.name)
+        return teams
+
+    def add_team(self, team):
+        self._validate_team(team)
+        path = APP_DATA / 'teams' / (team['id'] + '.json')
+        with preferences_lock:
+            if path.exists() or any(t['name'].casefold() == team['name'].casefold() for t in self.list_teams()):
+                raise ValueError('This team already exists')
+            path.parent.mkdir(parents=True, exist_ok=True)
+            temporary = path.with_suffix('.tmp')
+            temporary.write_text(json.dumps(team), encoding='utf-8')
+            temporary.replace(path)
 
     def begin_batch_export(self, name):
         import webview
@@ -130,7 +199,8 @@ def main():
         debug_port = os.environ.get('MATCHUP_MAKER_DEBUG_PORT')
         if debug_port:
             webview.settings['REMOTE_DEBUGGING_PORT'] = int(debug_port)
-        webview.create_window('Matchup Maker', url, js_api=Preferences(), width=1440, height=900,
+        api = Preferences()
+        webview.create_window('Matchup Maker', url, js_api=api, width=1440, height=900,
                               min_size=(900, 620), maximized=True, background_color='#0b1017')
         logging.info('Matchup Maker %s started', VERSION)
         webview.start(gui='edgechromium', private_mode=False, storage_path=str(APP_DATA / 'WebView2'),
@@ -140,11 +210,23 @@ def main():
         ctypes.windll.user32.MessageBoxW(None,
             'Matchup Maker could not start. Please check that Microsoft Edge WebView2 Runtime is installed.\n\n'
             f'Details: {APP_DATA / "desktop.log"}', 'Matchup Maker', 0x10)
+        return
     finally:
         if server:
             server.shutdown()
             server.server_close()
         ctypes.windll.kernel32.CloseHandle(ctypes.c_void_p(mutex))
+
+    # Setup checks the application mutex. Launch only after the window and server exit.
+    if api._pending_install:
+        offer, path = api._pending_install
+        try:
+            offer.verify(path)
+            subprocess.Popen([str(path)], cwd=str(path.parent))
+        except (OSError, ValueError):
+            logging.exception('Update launch failed')
+            ctypes.windll.user32.MessageBoxW(None, 'Could not start the update. Reopen Matchup Maker '
+                'and check for updates again.', 'Matchup Maker', 0x10)
 
 
 if __name__ == '__main__':

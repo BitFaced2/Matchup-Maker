@@ -1,3 +1,5 @@
+import base64
+import uuid
 import json
 from pathlib import Path
 import tempfile
@@ -7,6 +9,18 @@ from desktop import Preferences
 
 
 class PreferencesTests(unittest.TestCase):
+    def test_team_persistence_and_validation(self):
+        with tempfile.TemporaryDirectory() as directory, patch('desktop.APP_DATA', Path(directory)):
+            logo = (Path(__file__).resolve().parents[1] / 'web/assets/schools/Adena.png').read_bytes()
+            team = {'id':'custom-'+str(uuid.uuid4()), 'name':'New Ridge', 'primary_color':'#010203',
+                    'logo':'data:image/png;base64,'+base64.b64encode(logo).decode()}
+            Preferences().add_team(team)
+            for invalid in [{'name':' '}, {'primary_color':'red'}, {'logo':'data:image/png;base64,YQ=='},
+                            {'name':'NEW RIDGE'}, {'id':'../escape'}]:
+                with self.assertRaises(ValueError):
+                    Preferences().add_team({**team, 'id':'custom-'+str(uuid.uuid4()), **invalid})
+            self.assertEqual(Preferences().list_teams(), [team])
+
     def test_layout_survives_template_changes_and_new_session(self):
         with tempfile.TemporaryDirectory() as directory, patch('desktop.APP_DATA', Path(directory)):
             layout={'hardwood:school-logo:jackson':[12, -8], 'hardwood:competition':[-4, 3]}

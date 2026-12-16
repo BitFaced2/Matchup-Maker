@@ -7,6 +7,26 @@ from batch_store import BatchStore
 
 
 class BatchStoreTests(unittest.TestCase):
+    def test_delete_only_selected_batch_and_invalidate_cached_games(self):
+        with tempfile.TemporaryDirectory() as root:
+            store = BatchStore(root)
+            game = {'id':str(uuid.uuid4()), 'snapshot':{}}
+            selected = {'version':1, 'id':str(uuid.uuid4()), 'name':'Week', 'games':[game]}
+            other = {**selected, 'id':str(uuid.uuid4()), 'games':[]}
+            store.save(other)
+            store.save(selected)
+            with self.assertRaises(ValueError):
+                store.delete('../other')
+            self.assertEqual(len(store.list()), 2)
+            store.delete(selected['id'])
+            with self.assertRaises(ValueError):
+                store.save_changes({**selected, 'games':[game['id']]})
+            reopened = BatchStore(root)
+            self.assertEqual([b['id'] for b in reopened.list()], [other['id']])
+            self.assertEqual(reopened.load(other['id']), other)
+            reopened.delete(other['id'])
+            self.assertEqual(reopened.list(), [])
+
     def test_durable_batch_and_independent_game_snapshots(self):
         with tempfile.TemporaryDirectory() as root:
             store=BatchStore(root)
@@ -20,6 +40,24 @@ class BatchStoreTests(unittest.TestCase):
             data['games'][1]['snapshot']['offsets']['logo'][0]=25
             self.assertEqual(store.load(data['id'])['games'][0]['snapshot']['offsets']['logo'],[10,4])
             self.assertFalse(list(Path(root).glob('*.tmp')))
+
+    def test_incremental_saves_reuse_games_and_preserve_atomicity(self):
+        with tempfile.TemporaryDirectory() as root:
+            store = BatchStore(root)
+            a, b = [{'id':str(uuid.uuid4()), 'snapshot':{'logo':'art'*1000}} for _ in range(2)]
+            data = {'id':str(uuid.uuid4()), 'version':1, 'name':'Week', 'games':[a,b]}
+            store.save(data)
+            updated = {**b, 'snapshot':{'sport':'SOCCER'}}
+            store.save_changes({**data, 'games':[updated,a['id']]})
+            for invalid in [[a['id'],a['id']], [str(uuid.uuid4())], [a['id'], None]]:
+                with self.assertRaises(ValueError):
+                    store.save_changes({**data, 'games':invalid})
+            with self.assertRaises(ValueError):
+                store.save_changes({**data, 'id':str(uuid.uuid4()), 'games':[a['id']]})
+            reopened = BatchStore(root)
+            self.assertEqual(reopened.load(data['id'])['games'], [updated,a])
+            reopened.save_changes({**data, 'games':[a['id']]})
+            self.assertEqual(store.load(data['id'])['games'], [a])
 
     def test_invalid_batch_does_not_replace_valid_batch(self):
         with tempfile.TemporaryDirectory() as root:

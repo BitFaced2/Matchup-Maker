@@ -3,6 +3,7 @@ window.MatchupBatch=(()=>{
  const $=id=>document.getElementById(id);
  let batch=null,editing=null,dirty=false,suppress=false,busy=false,ready=false,cancelled=false,exporting=false;
  const native=new URLSearchParams(location.search).has('desktop');
+ let persisted=false;
  let db,lastFingerprint='';
  const copy=value=>JSON.parse(JSON.stringify(value));
  async function browserDB(){
@@ -13,13 +14,20 @@ window.MatchupBatch=(()=>{
   if(native)return value===undefined?window.pywebview.api[method]():window.pywebview.api[method](value);
   const database=await browserDB();
   return new Promise((resolve,reject)=>{
-   const tx=database.transaction('batches',method==='save_batch'?'readwrite':'readonly'),store=tx.objectStore('batches');
-   const req=method==='save_batch'?store.put(value):method==='load_batch'?store.get(value):store.getAll();
+   const write=method==='save_batch'||method==='delete_batch';
+   const tx=database.transaction('batches',write?'readwrite':'readonly'),store=tx.objectStore('batches');
+   const req=method==='save_batch'?store.put(value):method==='delete_batch'?store.delete(value):method==='load_batch'?store.get(value):store.getAll();
    tx.oncomplete=()=>resolve(method==='list_batches'?req.result.map(b=>({id:b.id,name:b.name,count:b.games.length,updated:b.updated})).sort((a,b)=>b.updated.localeCompare(a.updated)):req.result);
    tx.onerror=()=>reject(tx.error);tx.onabort=()=>reject(tx.error||Error('Batch save interrupted'));
   });
  }
+ const encodedImages=new WeakMap();
  function imageData(im){
+  if(!im)return null;
+  if(!encodedImages.has(im))encodedImages.set(im,encodeImage(im));
+  return encodedImages.get(im);
+ }
+ function encodeImage(im){
   if(!im)return null;if(im.src.startsWith('data:image/png;base64,'))return im.src;const c=document.createElement('canvas');c.width=im.naturalWidth;c.height=im.naturalHeight;c.getContext('2d').drawImage(im,0,0);return c.toDataURL('image/png');
  }
  function capture(){
@@ -57,7 +65,8 @@ window.MatchupBatch=(()=>{
  async function restore(snapshot){
   const decoded=await decode(snapshot);suppress=true;
   try{
-   for(const field of fields)$(field).value=snapshot.fields[field]||'';
+   configureSport(snapshot.fields.sport||'BASKETBALL');
+   for(const field of fields)if(field!=='sport')$(field).value=snapshot.fields[field]||'';
    for(const side of ['away','home']){state[side+'Logo']=decoded[side+'Logo'];$(side+'Logo').value='';}
    state.brand=decoded.brand;activeTemplate=snapshot.template;$('template-select').value=activeTemplate;
    $('logo-backdrops').checked=!!snapshot.logoBackdrops;$('backplate').checked=false;
@@ -65,7 +74,7 @@ window.MatchupBatch=(()=>{
   }finally{suppress=false;}
  }
  function changed(){
-  const fingerprint=JSON.stringify([activeTemplate,fields.map(f=>$(f).value),$('logo-backdrops').checked,layoutEditor.snapshot(),state.awayLogo?.src,state.homeLogo?.src]);
+  const fingerprint=JSON.stringify([activeTemplate,fields.map(f=>$(f).value),$('logo-backdrops').checked,layoutEditor.snapshot(),logoIdentities.get(state.awayLogo),logoIdentities.get(state.homeLogo)]);
   const different=fingerprint!==lastFingerprint;lastFingerprint=fingerprint;
   if(!ready||suppress||!different)return;dirty=true;updateEditorLabel();
  }
@@ -79,14 +88,39 @@ window.MatchupBatch=(()=>{
   try{await fn();}catch(e){$('status').textContent=e.message||String(e);}
   finally{busy=false;document.querySelector('main').inert=false;}
  }
- async function persist(next,{keepUndo=false}={}){
-  if(!keepUndo)delete next.applyUndo;
-  next.updated=new Date().toISOString();await storage('save_batch',next);batch=next;await refresh();
+ function batchOption({id,name,updated,count}){
+  const option=new Option(`${name} (${count})`,id);
+  Object.assign(option.dataset,{name,count,updated:updated||''});
+  return option;
  }
+ async function persist(next,{keepUndo=false,redraw=true}={}){
+  if(!keepUndo)delete next.applyUndo;
+  next.updated=new Date().toISOString();
+  if(native && next.id===batch.id && persisted){
+   const unchanged=new Set(batch.games);
+   await storage('save_batch_changes',{...next,games:next.games.map(g=>unchanged.has(g)?g.id:g)});
+  }else await storage('save_batch',next);
+  const select=$('batch-select');
+  for(const option of [...select.options]){
+   if(option.value===next.id||(!persisted&&option.value===batch.id))option.remove();
+  }
+  batch=next;persisted=true;
+  select.add(batchOption({...batch,count:batch.games.length}),0);
+  select.value=batch.id;$('batch-name').value=batch.name;
+  if(redraw){drawQueue();updateEditorLabel();}
+ }
+ // Only design operations mutate a saved snapshot. Logo data stays immutable.
+ function editBatch(designEdit=false){
+  return {...batch,games:designEdit?batch.games.map(g=>({...g,snapshot:{...g.snapshot,offsets:copy(g.snapshot.offsets)}})):batch.games.slice()};
+ }
+ const rows=new WeakMap();
  function drawQueue(){
+  $('batch-delete').disabled=!persisted;
   $('batch-queue').replaceChildren();
   for(const game of batch.games){
-   const row=document.createElement('div');row.className='batch-game'+(game.id===editing?' active':'');
+   const existing=rows.get(game);
+   if(existing){existing.classList.toggle('active',game.id===editing);$('batch-queue').append(existing);continue;}
+   const row=document.createElement('div');rows.set(game,row);row.className='batch-game'+(game.id===editing?' active':'');
    const open=document.createElement('button');open.className='batch-open';open.dataset.game=game.id;
    const im=document.createElement('img');im.src=game.thumbnail;im.alt='';
    const text=document.createElement('span');text.textContent=game.snapshot.fields.awayName+' vs '+game.snapshot.fields.homeName;
@@ -95,11 +129,11 @@ window.MatchupBatch=(()=>{
    const actions=document.createElement('div');actions.className='batch-actions';
    const duplicate=document.createElement('button');duplicate.textContent='Duplicate';duplicate.onclick=()=>work(async()=>{
     if(batch.games.length>=200)throw Error('A batch can contain up to 200 games.');
-    const next=copy(batch),clone=copy(game);clone.id=crypto.randomUUID();next.games.push(clone);await persist(next);$('status').textContent='Matchup duplicated.';
+    const next=editBatch(),clone={...game};clone.id=crypto.randomUUID();next.games.push(clone);await persist(next);$('status').textContent='Matchup duplicated.';
    });
    const remove=document.createElement('button');remove.textContent='Remove';remove.onclick=()=>work(async()=>{
     if(!confirm('Remove '+game.snapshot.fields.awayName+' vs '+game.snapshot.fields.homeName+' from this batch?'))return;
-    const next=copy(batch);next.games=next.games.filter(g=>g.id!==game.id);await persist(next);
+    const next=editBatch();next.games=next.games.filter(g=>g.id!==game.id);await persist(next);
     if(editing===game.id){editing=null;dirty=true;drawQueue();updateEditorLabel();}
    });
    actions.append(duplicate,remove);row.append(open,actions);$('batch-queue').append(row);
@@ -110,29 +144,86 @@ window.MatchupBatch=(()=>{
   $('batch-undo').disabled=!batch.applyUndo;
  }
  const thumbnailRevision=snapshot=>snapshot.template==='hardwood'?'hardwood-footer-v2':'original';
- async function refresh(){
+ async function refresh(all){
   // Refresh cached artwork, preserving saved game data, layout offsets and batch undo.
   const stale=batch.games.filter(g=>g.snapshot.template==='hardwood'&&g.thumbnailRevision!==thumbnailRevision(g.snapshot));
   if(stale.length){
-   const next=copy(batch);
+   const next=editBatch(true);
    for(const game of next.games){
     if(!stale.some(g=>g.id===game.id))continue;
     game.thumbnail=thumbnail(await scene(game.snapshot));game.thumbnailRevision=thumbnailRevision(game.snapshot);
    }
    await storage('save_batch',next);batch=next;
   }
-  const all=await storage('list_batches');$('batch-select').replaceChildren(...all.map(b=>new Option(`${b.name} (${b.count})`,b.id)));
-  if(!all.some(b=>b.id===batch.id))$('batch-select').add(new Option(batch.name+' (0)',batch.id));
+  all??=await storage('list_batches');persisted=all.some(b=>b.id===batch.id);
+  $('batch-select').replaceChildren(...all.map(batchOption));
+  if(!persisted)$('batch-select').add(new Option(batch.name+' (0)',batch.id));
   $('batch-select').value=batch.id;$('batch-name').value=batch.name;drawQueue();updateEditorLabel();
  }
  function emptyBatch(){return {version:1,id:crypto.randomUUID(),name:'This week’s games',updated:new Date().toISOString(),games:[]};}
+ async function openBatch(id){
+  const next=await storage('load_batch',id);
+  if(next.games.length)await restore(next.games[0].snapshot);
+  batch=next;editing=next.games[0]?.id||null;dirty=false;
+  if(!editing)freshMatch();
+  await refresh();
+ }
+ function confirmDelete(){
+  if(!persisted||busy)return;
+  // Use the saved summaries so picking a batch never loads it into the editor.
+  const picker=$('batch-delete-select');
+  picker.replaceChildren(new Option('Choose a batch…',''));
+  for(const option of $('batch-select').options){
+   const choice=option.cloneNode(true);
+   if(choice.value===batch.id)choice.text='Current · '+choice.text;
+   const updated=Date.parse(choice.dataset.updated);
+   if(Number.isFinite(updated))choice.text+=' · '+new Date(updated).toLocaleString();
+   picker.add(choice);
+  }
+  picker.value='';
+  updateDeleteSummary();
+  $('batch-delete-dialog').showModal();
+ }
+ function updateDeleteSummary(){
+  const choice=$('batch-delete-select').selectedOptions[0];
+  $('batch-delete-confirm').disabled=!choice?.value;
+  const summary=$('batch-delete-summary');
+  if(!choice?.value){summary.textContent='';return;}
+  const {name,count}=choice.dataset;
+  summary.textContent=`Delete “${name}” and ${count} saved matchup${count==='1'?'':'s'}?`+
+   (choice.value===batch.id&&dirty?' Unsaved changes to the open matchup will also be lost.':'');
+ }
+ async function deleteBatch(){
+  const dialog=$('batch-delete-dialog');
+  const id=$('batch-delete-select').value;
+  const target=[...$('batch-select').options].find(option=>option.value===id);
+  if(!dialog.open||!persisted||!id||!target)return;
+  dialog.close();
+  const {name}=target.dataset;
+  await storage('delete_batch',id);
+  target.remove();
+  $('status').textContent=`Deleted “${name}”.`;
+  if(id!==batch.id)return;
+  const remaining=$('batch-select').options[0];
+  batch=emptyBatch();persisted=false;
+  if(remaining){
+   try{await openBatch(remaining.value);}
+   catch(error){
+    batch=emptyBatch();persisted=false;freshMatch();await refresh();
+    throw Error(`Deleted “${name}”. Could not open the next batch. ${error.message}`);
+   }
+  }else{
+   freshMatch();await refresh([]);
+  }
+ }
  async function saveMatch(){
   const snapshot=capture();
+  $('status').textContent='Saving matchup...';
   if(!snapshot.fields.awayName.trim()||!snapshot.fields.homeName.trim())throw Error('Choose or enter both teams before saving.');
   if(!editing&&batch.games.length>=200)throw Error('A batch can contain up to 200 games.');
-  const id=editing||crypto.randomUUID(),game={id,snapshot,thumbnail:thumbnail(await scene(snapshot)),thumbnailRevision:thumbnailRevision(snapshot)},next=copy(batch);
+  const id=editing||crypto.randomUUID(),game={id,snapshot,thumbnail:$('template-thumbnail').toDataURL('image/jpeg',.82),thumbnailRevision:thumbnailRevision(snapshot)},next=editBatch();
   const index=next.games.findIndex(g=>g.id===id);if(index<0)next.games.push(game);else next.games[index]=game;
-  await persist(next);editing=id;dirty=false;drawQueue();updateEditorLabel();$('status').textContent='Matchup saved in '+batch.name+'.';
+  await persist(next,{redraw:false});editing=id;dirty=false;drawQueue();updateEditorLabel();$('status').textContent='Matchup saved in '+batch.name+'.';
  }
  const logoElement=name=>['brand_logo','visitor_logo','home_logo','visitor_initials','home_initials'].includes(name);
  function design(snapshot){return {template:snapshot.template,logoBackdrops:snapshot.logoBackdrops,offsets:copy(snapshot.offsets)};}
@@ -140,7 +231,7 @@ window.MatchupBatch=(()=>{
   const options={style:$('apply-style').checked,text:$('apply-text').checked,logos:$('apply-logos').checked};
   if(!Object.values(options).some(Boolean)){$('batch-apply-status').textContent='Choose at least one option.';return;}
   const source=capture(),sourceItems=(await composition(source)).items;
-  const next=copy(batch);
+  const next=editBatch(true);
   next.applyUndo={games:batch.games.map(g=>({id:g.id,design:design(g.snapshot),thumbnail:g.thumbnail,thumbnailRevision:g.thumbnailRevision||null}))};
   for(const [index,game] of next.games.entries()){
    $('batch-apply-status').textContent=`Updating ${index+1} of ${next.games.length} matchups…`;
@@ -174,7 +265,7 @@ window.MatchupBatch=(()=>{
  }
  async function undoBatch(){
   if(!batch.applyUndo||!canLeave())return;
-  const next=copy(batch);
+  const next=editBatch(true);
   for(const previous of next.applyUndo.games){
    const game=next.games.find(g=>g.id===previous.id);if(!game)continue;
    Object.assign(game.snapshot,previous.design);game.thumbnail=previous.thumbnail;game.thumbnailRevision=previous.thumbnailRevision;
@@ -188,7 +279,7 @@ window.MatchupBatch=(()=>{
   suppress=true;
   try{
    for(const side of ['away','home']){state[side+'Logo']=null;$(side+'Name').value='';$(side+'Logo').value='';}
-   $('date').value='GAME DATE';$('time').value='TIP-OFF TIME';$('venue').value='';
+   $('date').value='GAME DATE';$('time').value=timeDefault($('sport').value);$('venue').value='';
    layoutEditor.restore({},activeTemplate);$('backplate').checked=false;render();editing=null;dirty=false;
   }finally{suppress=false;}
   drawQueue();updateEditorLabel();
@@ -196,7 +287,7 @@ window.MatchupBatch=(()=>{
  const blob64=blob=>new Promise((resolve,reject)=>{const r=new FileReader();r.onload=()=>resolve(r.result.split(',')[1]);r.onerror=()=>reject(r.error);r.readAsDataURL(blob);});
  const exportName=(value,limit,fallback)=>String(value||'').replace(/[^a-zA-Z0-9 ()_-]/g,'').replace(/\s+/g,' ').slice(0,limit).trim()||fallback;
  function exportBase(game,index,count){
-  const f=game.snapshot.fields,category=/\bgirls\b/i.test(f.category)?'Girls':/\bboys\b/i.test(f.category)?'Boys':'Basketball';
+  const f=game.snapshot.fields,category=f.sport&&f.sport!=='BASKETBALL'?exportName(f.category,32,f.sport):/\bgirls\b/i.test(f.category)?'Girls':/\bboys\b/i.test(f.category)?'Boys':'Basketball';
   return `${String(index+1).padStart(Math.max(2,String(count).length),'0')} - ${category} - ${exportName(f.awayName,48,'Away')} vs ${exportName(f.homeName,48,'Home')}`;
  }
  async function chooseDestination(name){
@@ -225,7 +316,7 @@ window.MatchupBatch=(()=>{
   if(!formats.length){$('batch-export-status').textContent='Select at least one format.';return;}
   exporting=true;cancelled=false;$('batch-export-start').disabled=true;$('batch-export-cancel').textContent='Cancel export';
   document.querySelectorAll('.batch-formats input').forEach(e=>e.disabled=true);
-  let dest,done=0;const failures=[],games=copy(batch.games),total=games.length*formats.length;
+  let dest,done=0;const failures=[],games=batch.games.slice(),total=games.length*formats.length;
   try{
    dest=await chooseDestination(batch.name);if(!dest){$('batch-export-status').textContent='Export cancelled.';return;}
    $('batch-progress').hidden=false;$('batch-progress').max=total;$('batch-progress').value=0;
@@ -251,14 +342,18 @@ window.MatchupBatch=(()=>{
  }
  async function init(){
   try{
-   await window.templateReady;await document.fonts.ready;
+   await window.templateReady;await window.teamsReady;await document.fonts.ready;
    if(native&&!window.pywebview?.api)await new Promise(resolve=>window.addEventListener('pywebviewready',resolve,{once:true}));
    if(native)await window.desktopPreferencesReady;
    const all=await storage('list_batches');batch=all.length?await storage('load_batch',all[0].id):emptyBatch();
    if(batch.games.length){await restore(batch.games[0].snapshot);editing=batch.games[0].id;}
-   await refresh();ready=true;dirty=false;
+   await refresh(all);ready=true;dirty=false;
    for(const id of ['batch-select','batch-name','batch-new','match-new','match-save'])$(id).disabled=false;
    $('match-save').onclick=()=>work(saveMatch);
+   $('batch-delete').onclick=confirmDelete;
+   $('batch-delete-select').onchange=updateDeleteSummary;
+   $('batch-delete-cancel').onclick=()=>$('batch-delete-dialog').close();
+   $('batch-delete-confirm').onclick=()=>work(deleteBatch);
    $('batch-apply').onclick=()=>{
     $('apply-style').checked=true;$('apply-text').checked=true;$('apply-logos').checked=false;
     $('batch-apply-summary').textContent=`Apply the current design to all ${batch.games.length} saved matchups in “${batch.name}”?`;
@@ -276,10 +371,10 @@ window.MatchupBatch=(()=>{
    $('batch-new').onclick=()=>work(async()=>{if(!canLeave())return;const name=prompt('Name this batch:','This week’s games');if(!name?.trim())return;if(name.trim().length>120)throw Error('Use a batch name of 120 characters or fewer.');
     const next=emptyBatch();next.name=name.trim();await persist(next);freshMatch();
    });
-   $('batch-name').onchange=()=>work(async()=>{const next=copy(batch);next.name=$('batch-name').value.trim();if(!next.name||next.name.length>120){$('batch-name').value=batch.name;throw Error('Enter a batch name (up to 120 characters).');}await persist(next);});
-   $('batch-select').onchange=()=>work(async()=>{const id=$('batch-select').value;if(!canLeave()){$('batch-select').value=batch.id;return;}
-    const next=await storage('load_batch',id);if(next.games.length)await restore(next.games[0].snapshot);
-    batch=next;editing=next.games[0]?.id||null;dirty=false;if(!editing)freshMatch();await refresh();
+   $('batch-name').onchange=()=>work(async()=>{const next=editBatch();next.name=$('batch-name').value.trim();if(!next.name||next.name.length>120){$('batch-name').value=batch.name;throw Error('Enter a batch name (up to 120 characters).');}await persist(next);});
+   $('batch-select').onchange=()=>work(async()=>{
+    try{if(canLeave())await openBatch($('batch-select').value);}
+    finally{$('batch-select').value=batch.id;}
    });
    $('batch-export').onclick=()=>{
     $('batch-export-summary').textContent=`${batch.name} · ${batch.games.length} saved matchups`+(dirty?' · Unsaved editor changes are not included.':'');
@@ -293,5 +388,5 @@ window.MatchupBatch=(()=>{
   }catch(e){$('status').textContent='Could not open saved batches: '+e.message;}
  }
  const initialized=init();
- return {changed,initialized,capture,scene};
+ return {changed,initialized,capture,scene,get busy(){return busy||exporting;},get dirty(){return dirty;}};
 })();

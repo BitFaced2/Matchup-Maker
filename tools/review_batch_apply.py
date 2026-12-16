@@ -33,6 +33,8 @@ def main():
   offsets({'hardwood:sport_heading':[-12,1],'hardwood:school-logo:wellston':[-10,9],'hardwood:school-logo:jackson':[5,13],'hardwood:brand_logo':[1,2]})
   save();before=stored();assert len(before['games'])==2
   page.locator('.batch-open').first.click()
+  # Restore decodes images asynchronously before applying the saved offsets.
+  page.wait_for_function("!document.querySelector('main').inert")
   # Unsaved game-specific fields must not leak into any saved entry.
   page.fill('#time','UNSAVED TIME')
   offsets({'hardwood:sport_heading':[18,2],'hardwood:school-logo:jackson':[25,10],'hardwood:school-logo:wellston':[-20,7],'hardwood:brand_logo':[4,3]})
