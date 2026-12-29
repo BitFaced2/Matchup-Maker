@@ -51,7 +51,7 @@ window.MatchupBatch=(()=>{
   const decoded=await decode(snapshot),keys={};
   for(const side of ['away','home']){
    const im=decoded[side+'Logo'];keys[side]=snapshot.logos[side].identity;
-   decoded[side+'LogoPlacement']=snapshot.logos[side].placement?.[snapshot.template];
+   decoded[side+'LogoPlacement']=logoPlacement(snapshot.logos[side].placement,snapshot.template);
    if(lightLogoTemplates.has(snapshot.template)&&im&&lightLogoVariants.has(im))decoded[side+'Logo']=lightLogoVariants.get(im);
   }
   return MatchupLayout.compose(T.scene(decoded,snapshot.template),snapshot.template,keys,snapshot.offsets);

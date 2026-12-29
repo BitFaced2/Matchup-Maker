@@ -5,6 +5,7 @@ const state={awayLogo:null,homeLogo:null,brand:null};let current=[];let assetLoa
 const lightLogoVariants=new WeakMap();
 // Optical framing follows the library image through swaps, never a typed school name.
 const logoPlacements=new WeakMap();
+const logoPlacement=(placements,template)=>placements?.[template==='audio-only'?'hardwood':template];
 const logoIdentities=new WeakMap();
 const layoutEditor=MatchupLayout.create({onChange:paintLayout});
 const lightLogoTemplates=new Set(['baseline','courtline']);
@@ -54,7 +55,8 @@ function render(){
  for(const f of fields)state[f]=$(f).value;
  for(const side of ['away','home']){const select=$(side+'School');if(select){const school=(window.SCHOOL_CATALOG||[]).find(s=>s.name.toLowerCase()===state[side+'Name'].toLowerCase());select.value=school?school.id:'';}}
  const sceneState={...state};
- for(const side of ['away','home'])sceneState[side+'LogoPlacement']=logoPlacements.get(state[side+'Logo'])?.[activeTemplate];
+ $('venue').closest('label').hidden=activeTemplate==='audio-only';
+ for(const side of ['away','home'])sceneState[side+'LogoPlacement']=logoPlacement(logoPlacements.get(state[side+'Logo']),activeTemplate);
  if(lightLogoTemplates.has(activeTemplate)){
   for(const side of ['away','home']){const logo=state[side+'Logo'];if(logo&&lightLogoVariants.has(logo))sceneState[side+'Logo']=lightLogoVariants.get(logo);}
  }

@@ -42,7 +42,8 @@ def main():
         for template in page.evaluate('T.templates.map(t=>t.id)'):
             page.select_option('#template-select',template)
             ids=page.evaluate('layoutEditor.items.map(i=>i.name)')
-            assert {'brand_logo','visitor_logo','home_logo','competition','sport_heading','event_venue'}<=set(ids)
+            footer='tipoff_time' if template=='audio-only' else 'event_venue'
+            assert {'brand_logo','visitor_logo','home_logo','competition','sport_heading',footer}<=set(ids)
             for name in ids:
                 page.select_option('#layout-element',name)
                 for value in ['9999','-9999']:
@@ -89,9 +90,9 @@ def main():
         page.uncheck('#backplate');page.click('#layout-reset-all')
         assert page.evaluate('layoutEditor.items.every(i=>i.offset.every(v=>v===0))')
         assert not errors,errors
-        (OUT/'validation.json').write_text(json.dumps({'templates':10,'scaled_drag':True,'keyboard_nudge':True,'boundaries':True,'reload_and_swap':True,'formats':['PNG','JPG','GTZIP','PSD'],'overlays_excluded':True,'errors':errors},indent=2))
+        (OUT/'validation.json').write_text(json.dumps({'templates':page.evaluate('T.templates.length'),'scaled_drag':True,'keyboard_nudge':True,'boundaries':True,'reload_and_swap':True,'formats':['PNG','JPG','GTZIP','PSD'],'overlays_excluded':True,'errors':errors},indent=2))
         browser.close()
-    print('Layout checks passed: all 10 templates, dragging, nudging, boundaries, persistence, reset, and four export formats.')
+    print('Layout checks passed for all templates, dragging, nudging, boundaries, persistence, reset, and four export formats.')
 
 
 if __name__=='__main__':main()

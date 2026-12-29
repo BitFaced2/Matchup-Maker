@@ -6,7 +6,7 @@ Sports graphics for Total Media Sports. Choose a matchup template and produce a 
 
 ## Windows app
 
-Run the **Matchup Maker Setup** installer, then open **Matchup Maker** from the desktop or Start menu. It runs in its own window, with no browser tab or console. Python, Node.js, the ten templates, TMS branding, and all available school logos are bundled. Windows 10/11 x64 and the Microsoft Edge WebView2 Runtime are required; the installer checks for the runtime before proceeding. No sign-in or network connection is needed once installed.
+Run the **Matchup Maker Setup** installer, then open **Matchup Maker** from the desktop or Start menu. It runs in its own window, with no browser tab or console. Python, Node.js, the eleven templates, TMS branding, and all available school logos are bundled. Windows 10/11 x64 and the Microsoft Edge WebView2 Runtime are required; the installer checks for the runtime before proceeding. No sign-in or network connection is needed once installed.
 
 The portable ZIP is an alternative: extract the entire folder and run `Matchup Maker.exe`. Keep `_internal` beside the executable. The installer uses `%LOCALAPPDATA%\Programs\Matchup Maker` and does not need administrator access. The unsigned development build is not a Microsoft-signed Store app.
 
@@ -22,7 +22,7 @@ For maintainers, keep the version in `desktop.py`, `packaging/version.txt` and `
 
 ## Templates
 
-Ten templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. The desktop app and browser development preview share the same scene and export code. Choose **Sport** above the template selector for basketball, football, baseball, volleyball, soccer or wrestling. Competition options and start time labels follow the selected sport. Classic, Courtline and Hardwood also adapt the playing surface. Hardwood keeps its date-only basketball footer and includes the time for other sports. Saved matchups remember their sport, so a batch can mix sports. Older entries open as basketball.
+Eleven templates include original backplates, independently generated team-color artwork, replaceable logos, fitted school names, and editable game details. The desktop app and browser development preview share the same scene and export code. Choose **Sport** above the template selector for basketball, football, baseball, volleyball, soccer or wrestling. Competition options and start time labels follow the selected sport. Classic, Courtline, Hardwood and Audio Only also adapt the playing surface. Hardwood keeps its date-only basketball footer and includes the time for other sports. Saved matchups remember their sport, so a batch can mix sports. Older entries open as basketball.
 
 Use **+ Add team to library** to enter a unique name, accent color and PNG, JPEG or WebP logo. Select the new team from either school list. Logos are stored as PNGs up to 1024 pixels on the longest edge. Desktop teams live under `%LOCALAPPDATA%/Matchup Maker/teams`. Browser preview teams stay in the current browser's IndexedDB. Saved games keep their embedded artwork.
 
@@ -31,7 +31,8 @@ Use **+ Add team to library** to enter a unique name, accent color and PNG, JPEG
 | Classic | The original two-panel layout, formerly called Hardwood. |
 | Baseline | Light editorial layout with stacked teams and large left-aligned names. |
 | Fastbreak | Bold diagonal split, large logos, and a light information strip. |
-| Hardwood | Lit maple court with glossy reflections, condensed sports typography, prominent pink GIRLS / blue BOYS badges, and logos centered on the free-throw circles. Date and location are centered in the footer; time is omitted. |
+| Hardwood | Lit maple court with glossy reflections, condensed sports typography, prominent pink GIRLS / blue BOYS badges, and logos centered on the free-throw circles. The centered footer shows the date and location, plus start time for sports other than basketball. |
+| Audio Only | Uses the same playing surface and team layout as Hardwood for each sport. A headphones badge sits between the date and start time. The venue stays saved and reappears when you switch templates. |
 | Pulse | Bold broadcast panels, oversized typography, and crisp monochrome framing. |
 | Alloy | Metallic bevels, angular team plates, and a recessed central seam. |
 | Orbit | Illuminated team rings, a perspective grid, and a futuristic arena halo. |
@@ -82,7 +83,7 @@ School and TMS logos are included at TMS's request for its production workflow. 
 
 ## Development
 
-`python -m unittest discover -s tests` runs GT export checks. With the local server running and development dependencies installed, `python tools/review_templates.py` exercises all ten templates in PNG/JPG/GTZIP, checks text and logo placement, and builds the comparison sheet. `tools/review_template.py` covers the original layout and school controls. Planned work and remaining acceptance checks are tracked in `docs/build-plan.md`.
+`python -m unittest discover -s tests` runs GT export checks. With the local server running and development dependencies installed, `python tools/review_templates.py` exercises all eleven templates in PNG/JPG/GTZIP, checks text and logo placement, and builds the comparison sheet. `tools/review_template.py` covers the original layout and school controls. Planned work and remaining acceptance checks are tracked in `docs/build-plan.md`.
 
 `python tools/review_psd.py` validates PSD downloads for all templates, independent merged-image decoding, native type data, layer order, guides, backplates, long names, and missing logos. With Photoshop installed, run `tools/review_photoshop.jsx` via `DoJavaScriptFile` to open those files, regenerate their text, verify layer order, and write comparison PNGs under `exports/psd`. It closes only its own test documents and restores Photoshop's dialog/unit settings. Then run `python tools/review_psd.py --compare-photoshop` to compare the regenerated images.
 
@@ -106,7 +107,7 @@ Text and TMS adjustments are saved per template. School-logo adjustments are sav
 
 The desktop app stores offsets in its local application-data layouts.json, independently of its local server port. Browser development uses localStorage. Text changes automatically clamp existing offsets to the new text bounds. All four export formats use the adjusted layers; editor outlines never export. Backplate-only mode disables the layout overlay.
 
-Run `python tools/review_layout.py` against the development server to check scaled mouse dragging, keyboard nudges, all ten templates' boundaries, reload persistence, swaps, resets and adjusted PNG/JPG/GTZIP/PSD outputs.
+Run `python tools/review_layout.py` against the development server to check scaled mouse dragging, keyboard nudges, all eleven templates' boundaries, reload persistence, swaps, resets and adjusted PNG/JPG/GTZIP/PSD outputs.
 
 
 ## Saved batches

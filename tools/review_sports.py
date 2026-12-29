@@ -34,7 +34,7 @@ def main():
         assert 'already' in page.inner_text('#team-error')
         page.click('#team-cancel')
         templates = page.evaluate('T.templates.map(t=>t.id)')
-        assert len(templates)==10
+        assert 'audio-only' in templates
         out = ROOT / 'exports/sports'
         out.mkdir(parents=True, exist_ok=True)
         for sport in ['FOOTBALL','BASEBALL','BASKETBALL','SOCCER','WRESTLING','VOLLEYBALL']:
@@ -44,8 +44,15 @@ def main():
             for template in templates:
                 page.select_option('#template-select',template)
                 assert page.evaluate("current.find(l=>l.name==='sport_heading').value")==sport
-                if template=='hardwood':
-                    page.locator('#preview').screenshot(path=str(out/(sport+'.png')))
+                if template in ('hardwood','audio-only'):
+                    audio = template=='audio-only'
+                    assert page.is_hidden('#venue')==audio
+                    assert page.evaluate("current.some(l=>l.name==='audio_only' && l.type==='image')")==audio
+                    if audio:
+                        for key,name in [('date','game_date'),('time','tipoff_time')]:
+                            assert page.evaluate('n=>current.find(l=>l.name===n).value',name)==page.input_value('#'+key).upper()
+                    page.locator('#preview').screenshot(path=str(out/(sport+('-audio' if audio else '')+'.png')))
+        page.select_option('#template-select','audio-only')
         page.fill('#time','7 PM')
         page.select_option('#sport','FOOTBALL')
         assert page.input_value('#time')=='7 PM'
@@ -54,17 +61,19 @@ def main():
         page.reload()
         page.evaluate('MatchupBatch.initialized')
         assert page.input_value('#sport')=='FOOTBALL'
+        assert page.input_value('#template-select')=='audio-only'
         assert page.input_value('#awayName')=='New Ridge'
         assert page.evaluate("""async()=>{
           const saved=MatchupBatch.capture();
           const rendered=await MatchupBatch.scene(saved);
+          if(!rendered.some(l=>l.name==='audio_only')||rendered.find(l=>l.name==='tipoff_time').value!=='7 PM')return false;
           if(rendered.find(l=>l.name==='sport_heading').value!=='FOOTBALL')return false;
           delete saved.fields.sport;
           return (await MatchupBatch.scene(saved)).find(l=>l.name==='sport_heading').value==='BASKETBALL';
         }""")
         assert not errors, errors
         browser.close()
-    print('Passed all 60 sport/template previews, library save/reload, duplicate guard, saved sport and legacy default.')
+    print(f'Passed all {6*len(templates)} sport/template previews, library save/reload, duplicate guard, saved sport and legacy default.')
 
 
 if __name__=='__main__':

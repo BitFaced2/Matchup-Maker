@@ -1,6 +1,7 @@
 /* Layered PSDs retain the browser-rendered pixels and native editable type. */
 window.MatchupPsd = (() => {
   const names={backplate:'Background',team_panels:'Team colors and artwork',brand_logo:'TMS logo',visitor_logo:'Left team logo',home_logo:'Right team logo',visitor_name:'Left school name',home_name:'Right school name',sport_heading:'Sport',competition:'Competition',versus:'VS',game_date:'Date',tipoff_time:'Tip-off time',event_venue:'Event or venue',brand_caption:'Brand caption',visitor_initials:'Left team initials',home_initials:'Right team initials'};
+  names.audio_only='Audio Only';
   function editableText(layer){
     const c=document.createElement('canvas').getContext('2d');
     c.font=`${layer.weight} ${layer.size}px ${layer.font}`;

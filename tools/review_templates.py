@@ -52,7 +52,9 @@ def main():
                                 x,y,right,bottom=layer['box'];rect=doc.find(f'.//Rectangle[@Name="{layer["name"]}"]')
                                 assert rect.attrib['Location']==f'{x},{y},0'
                                 assert rect.attrib['Dimensions']==f'{right-x},{bottom-y},0'
-                        assert len(doc.findall('.//TextBlock'))>=8
+                        assert len(doc.findall('.//TextBlock'))==sum(l.get('type')=='text' and bool(l['value']) for l in expected)
+                        if key=='audio-only':
+                            assert doc.find('.//Rectangle[@Name="audio_only"]') is not None
             page.check('#backplate')
             plate=page.evaluate("document.getElementById('preview').toDataURL('image/png')")
             (DESIGN/f'{key}-backplate.png').write_bytes(base64.b64decode(plate.split(',')[1]))
@@ -65,7 +67,8 @@ def main():
             assert max(hi for _,hi in ImageChops.difference(before,after).getextrema())<=1
             page.uncheck('#backplate')
             page.fill('#awayName','WASHINGTON COURT HOUSE');page.fill('#homeName','NOTRE DAME–CATHEDRAL LATIN')
-            page.fill('#homeColor','#ffffff');page.fill('#venue','')
+            page.fill('#homeColor','#ffffff')
+            if page.is_visible('#venue'):page.fill('#venue','')
             geometry=page.evaluate('current.filter(l=>l.type==="text").map(l=>({name:l.name,x:l.x,y:l.y,w:l.w,h:l.h,size:l.size}))')
             assert all(l['x']>=64 and l['x']+l['w']<=1856 and l['y']>=54 and l['y']+l['h']<=1026 for l in geometry), (key,geometry)
             name_rows=[l for l in geometry if l['name'] in ['visitor_name','home_name']]
@@ -75,7 +78,8 @@ def main():
             assert page.evaluate('current.some(l=>l.name==="visitor_initials" && l.value==="WCH")')
             page.evaluate('state.awayLogo=window.savedLogo')
             for field,value in original.items():
-                if field=='category':page.select_option('#'+field,label=value)
+                if field=='venue' and page.is_hidden('#venue'):continue
+                if field in ('category','sport'):page.select_option('#'+field,value)
                 else:page.fill('#'+field,value)
             audits.append({'template':key,'formats':['png','jpg','gtzip'],'text_safe_area':True,'logo_coordinates_match':True})
         page.reload();page.evaluate('window.templateReady')

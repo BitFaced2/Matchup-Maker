@@ -14,6 +14,7 @@ window.MatchupLayout = (() => {
     courtline:{brand_logo:[74,62,242,174],sport_heading:[284,100,1856,212],competition:[284,54,1856,96],visitor_logo:[160,306,800,700],home_logo:[1120,306,1760,700],visitor_name:[150,724,810,810],home_name:[1110,724,1770,810],versus:[918,480,1002,538],game_date:[80,928,930,986],tipoff_time:[990,928,1840,986],event_venue:[80,991,1840,1026]},
     spotlight:{brand_logo:[64,64,270,216],sport_heading:[300,122,1620,246],competition:[300,64,1620,114],visitor_logo:[286,332,674,654],home_logo:[1246,332,1634,654],visitor_name:[98,768,862,858],home_name:[1058,768,1822,858],versus:[900,456,1020,550],game_date:[100,920,930,984],tipoff_time:[990,920,1820,984],event_venue:[100,991,1820,1032]}
   };
+  zones['audio-only']={...zones.hardwood,game_date:[100,910,675,985],tipoff_time:[1245,910,1820,985]};
   const storageKey='mm.layout.v1';
   const probe=document.createElement('canvas').getContext('2d');
   const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
@@ -56,8 +57,10 @@ window.MatchupLayout = (() => {
         }
         // Center marks use the panel interior for text and the intended logo anchor for images.
         let center=l.type==='image'?[(ink[0]+ink[2])/2,(ink[1]+ink[3])/2]:[(region[0]+region[2])/2,(region[1]+region[3])/2];
-        if(template==='hardwood'&&l.name==='visitor_logo')center=[414,540];
-        if(template==='hardwood'&&l.name==='home_logo')center=[1506,540];
+        if(template==='hardwood'||template==='audio-only'){
+          if(l.name==='visitor_logo')center=[414,540];
+          if(l.name==='home_logo')center=[1506,540];
+        }
         items.push({name:l.name,key,region,center,ink:ink.map((v,i)=>v+(i%2?dy:dx)),offset:[dx,dy],baseInk:ink});
         return adjusted;
       });
